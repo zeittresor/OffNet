@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.7.1
+
+- Fixed the 1.7.0 build failure caused by a duplicated `internal struct DISK_PERFORMANCE` declaration.
+- Resolves compiler errors CS1514, CS1513 and CS0102 around `OffNet.cs` line 988.
+- Reviewed all declared classes/structs for accidental duplicate type declarations; no other duplicate type was found.
+- Preserved all 1.7.0 CPU/GPU/RAM/VRAM/free-space telemetry features unchanged.
+
+## 1.7.0
+
+- Added optional **CPU usage (%)** telemetry; disabled by default.
+- Added optional **GPU usage (%)** telemetry; disabled by default.
+- Added optional **RAM usage (%)** telemetry; disabled by default.
+- Added optional **VRAM usage (%)** telemetry; disabled by default.
+- Added up to **three configurable free-space readouts**.
+- Free-space units can independently be selected as **MiB, GiB or TiB**.
+- Added per-drive optional low-free-space warnings with configurable thresholds.
+- Low-space warnings are edge-triggered: one warning when a drive crosses below its limit, then re-armed only after recovery.
+- Added a separate lightweight 2-second system-telemetry timer so these values do not inherit high-frequency traffic sampling.
+- Added a dedicated system-telemetry section in the tray statistics popup.
+- Added a compact system-status line to the permanent taskbar meter when system telemetry is enabled.
+- System telemetry does **not** influence the network/storage-throughput Y-axis.
+- GPU/VRAM telemetry uses Windows GPU performance counters and reports `N/A` if unavailable.
+- System telemetry pauses during true full-screen applications together with traffic monitoring.
+- All new telemetry remains disabled by default.
+
 ## 1.6.2
 
 - Added an optional safety confirmation for PnP network-device Activate/Disable actions.

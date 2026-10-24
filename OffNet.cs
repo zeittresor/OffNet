@@ -1,5 +1,5 @@
 ﻿/*
- * OffNet 1.6.2
+ * OffNet 1.7.1
  * Lightweight Windows 10/11 network-device tray controller.
  *
  * Project: https://github.com/zeittresor/OffNet
@@ -31,7 +31,7 @@ namespace OffNet
     internal static class Program
     {
         internal const string AppName = "OffNet";
-        internal const string Version = "1.6.2";
+        internal const string Version = "1.7.1";
         internal const string ProjectUrl = "https://github.com/zeittresor/OffNet";
 
         [STAThread]
@@ -109,6 +109,19 @@ namespace OffNet
         internal string ApplicationTheme = "Muffin";
         internal bool ConfirmDeviceStateChanges = true;
 
+        // Optional live system telemetry. All of these are disabled by default.
+        internal bool ShowCpuUsage = false;
+        internal bool ShowGpuUsage = false;
+        internal bool ShowRamUsage = false;
+        internal bool ShowVramUsage = false;
+
+        // Up to three free-space readouts. Paths are drive roots such as C:\.
+        internal bool[] FreeSpaceDriveEnabled = new bool[3] { false, false, false };
+        internal string[] FreeSpaceDrivePath = new string[3] { "", "", "" };
+        internal string[] FreeSpaceDriveUnit = new string[3] { "GiB", "GiB", "GiB" };
+        internal bool[] FreeSpaceWarningEnabled = new bool[3] { false, false, false };
+        internal double[] FreeSpaceWarningBelow = new double[3] { 10.0, 10.0, 10.0 };
+
         // Which telemetry streams are visible in both statistics views.
         internal bool ShowDownloadStream = true;
         internal bool ShowUploadStream = true;
@@ -149,6 +162,18 @@ namespace OffNet
             copy.StatisticsTheme = StatisticsTheme;
             copy.ApplicationTheme = ApplicationTheme;
             copy.ConfirmDeviceStateChanges = ConfirmDeviceStateChanges;
+            copy.ShowCpuUsage = ShowCpuUsage;
+            copy.ShowGpuUsage = ShowGpuUsage;
+            copy.ShowRamUsage = ShowRamUsage;
+            copy.ShowVramUsage = ShowVramUsage;
+            for (int i = 0; i < 3; i++)
+            {
+                copy.FreeSpaceDriveEnabled[i] = FreeSpaceDriveEnabled[i];
+                copy.FreeSpaceDrivePath[i] = FreeSpaceDrivePath[i];
+                copy.FreeSpaceDriveUnit[i] = FreeSpaceDriveUnit[i];
+                copy.FreeSpaceWarningEnabled[i] = FreeSpaceWarningEnabled[i];
+                copy.FreeSpaceWarningBelow[i] = FreeSpaceWarningBelow[i];
+            }
             copy.ShowDownloadStream = ShowDownloadStream;
             copy.ShowUploadStream = ShowUploadStream;
             copy.ShowOfflineActivityStream = ShowOfflineActivityStream;
@@ -276,6 +301,20 @@ namespace OffNet
                 {"TrafficOfflineActivity", "Offline network activity"},
                 {"TrafficDiskActivity", "Disk activity"},
                 {"TrafficCollecting", "Collecting activity history..."},
+                {"SystemTelemetryGroup", "System telemetry"},
+                {"ShowCpuUsage", "Show CPU usage (%)"},
+                {"ShowGpuUsage", "Show GPU usage (%)"},
+                {"ShowRamUsage", "Show RAM usage (%)"},
+                {"ShowVramUsage", "Show VRAM usage (%)"},
+                {"FreeSpaceSlot", "Free space {0}"},
+                {"Drive", "Drive"},
+                {"Unit", "Unit"},
+                {"WarnBelow", "Warn when free space is below"},
+                {"FreeSuffix", "free"},
+                {"Unavailable", "N/A"},
+                {"LowSpaceTitle", "OffNet — low free space"},
+                {"LowSpaceMessage", "{0} has only {1} {2} free (warning threshold: {3} {2})."},
+                {"SystemTelemetryHint", "Optional live values use only the latest sample and keep no history. GPU/VRAM show N/A when Windows does not expose the required GPU performance counters."},
 
                 {"StartupChangeFailed", "The Windows startup setting could not be changed.\r\n\r\n{0}"},
                 {"OK", "OK"},
@@ -393,6 +432,20 @@ namespace OffNet
                 {"TrafficOfflineActivity", "Offline-Netzwerkaktivität"},
                 {"TrafficDiskActivity", "Datenträgeraktivität"},
                 {"TrafficCollecting", "Aktivitätsverlauf wird gesammelt..."},
+                {"SystemTelemetryGroup", "System-Telemetrie"},
+                {"ShowCpuUsage", "CPU-Auslastung anzeigen (%)"},
+                {"ShowGpuUsage", "GPU-Auslastung anzeigen (%)"},
+                {"ShowRamUsage", "RAM-Auslastung anzeigen (%)"},
+                {"ShowVramUsage", "VRAM-Auslastung anzeigen (%)"},
+                {"FreeSpaceSlot", "Freier Speicher {0}"},
+                {"Drive", "Datenträger"},
+                {"Unit", "Einheit"},
+                {"WarnBelow", "Warnen, wenn weniger frei ist als"},
+                {"FreeSuffix", "frei"},
+                {"Unavailable", "N/V"},
+                {"LowSpaceTitle", "OffNet — wenig freier Speicher"},
+                {"LowSpaceMessage", "{0} hat nur noch {1} {2} frei (Warnschwelle: {3} {2})."},
+                {"SystemTelemetryHint", "Optionale Live-Werte speichern nur den aktuellen Messwert und keinen Verlauf. GPU/VRAM zeigen N/V, wenn Windows die benötigten GPU-Performance-Counter nicht bereitstellt."},
 
                 {"StartupChangeFailed", "Die Windows-Autostart-Einstellung konnte nicht geändert werden.\r\n\r\n{0}"},
                 {"OK", "OK"},
@@ -510,6 +563,20 @@ namespace OffNet
                 {"TrafficOfflineActivity", "Activité réseau hors ligne"},
                 {"TrafficDiskActivity", "Activité disque"},
                 {"TrafficCollecting", "Collecte de l’historique d’activité..."},
+                {"SystemTelemetryGroup", "Télémétrie système"},
+                {"ShowCpuUsage", "Afficher l’utilisation CPU (%)"},
+                {"ShowGpuUsage", "Afficher l’utilisation GPU (%)"},
+                {"ShowRamUsage", "Afficher l’utilisation RAM (%)"},
+                {"ShowVramUsage", "Afficher l’utilisation VRAM (%)"},
+                {"FreeSpaceSlot", "Espace libre {0}"},
+                {"Drive", "Lecteur"},
+                {"Unit", "Unité"},
+                {"WarnBelow", "Avertir si l’espace libre est inférieur à"},
+                {"FreeSuffix", "libre"},
+                {"Unavailable", "N/D"},
+                {"LowSpaceTitle", "OffNet — espace libre faible"},
+                {"LowSpaceMessage", "{0} ne dispose plus que de {1} {2} libres (seuil : {3} {2})."},
+                {"SystemTelemetryHint", "Les valeurs live optionnelles ne conservent que le dernier échantillon, sans historique. GPU/VRAM affichent N/D si Windows n’expose pas les compteurs GPU requis."},
 
                 {"StartupChangeFailed", "Le paramètre de démarrage automatique de Windows n’a pas pu être modifié.\r\n\r\n{0}"},
                 {"OK", "OK"},
@@ -659,6 +726,83 @@ namespace OffNet
             File.WriteAllLines(ManagedDevicesFile, lines.ToArray(), new UTF8Encoding(false));
         }
 
+        private static string NormalizeStorageUnit(string value)
+        {
+            if (String.Equals(value, "MiB", StringComparison.OrdinalIgnoreCase))
+                return "MiB";
+            if (String.Equals(value, "TiB", StringComparison.OrdinalIgnoreCase))
+                return "TiB";
+            return "GiB";
+        }
+
+        private static bool TryLoadFreeSpaceSetting(
+            AppSettings settings,
+            string key,
+            string value)
+        {
+            if (settings == null || String.IsNullOrWhiteSpace(key))
+                return false;
+
+            for (int i = 0; i < 3; i++)
+            {
+                string prefix =
+                    "free_space_" +
+                    (i + 1).ToString(CultureInfo.InvariantCulture) +
+                    "_";
+
+                if (!key.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                string suffix = key.Substring(prefix.Length);
+                bool boolValue;
+                double doubleValue;
+
+                if (suffix == "enabled" &&
+                    Boolean.TryParse(value, out boolValue))
+                {
+                    settings.FreeSpaceDriveEnabled[i] = boolValue;
+                    return true;
+                }
+
+                if (suffix == "path")
+                {
+                    settings.FreeSpaceDrivePath[i] =
+                        value == null ? String.Empty : value.Trim();
+                    return true;
+                }
+
+                if (suffix == "unit")
+                {
+                    settings.FreeSpaceDriveUnit[i] =
+                        NormalizeStorageUnit(value);
+                    return true;
+                }
+
+                if (suffix == "warning_enabled" &&
+                    Boolean.TryParse(value, out boolValue))
+                {
+                    settings.FreeSpaceWarningEnabled[i] = boolValue;
+                    return true;
+                }
+
+                if (suffix == "warning_below" &&
+                    Double.TryParse(
+                        value,
+                        NumberStyles.Float,
+                        CultureInfo.InvariantCulture,
+                        out doubleValue))
+                {
+                    settings.FreeSpaceWarningBelow[i] =
+                        Math.Max(0.0, Math.Min(1000000000.0, doubleValue));
+                    return true;
+                }
+
+                return true;
+            }
+
+            return false;
+        }
+
         internal static AppSettings LoadSettings()
         {
             AppSettings settings = new AppSettings();
@@ -695,6 +839,11 @@ namespace OffNet
                     else if (key == "dynamic_traffic_scale" && Boolean.TryParse(value, out boolValue)) settings.DynamicTrafficScale = boolValue;
                     else if (key == "fixed_traffic_scale_mbps" && Double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out doubleValue)) settings.FixedTrafficScaleMbps = Math.Max(0.01, Math.Min(1000000.0, doubleValue));
                     else if (key == "confirm_device_state_changes" && Boolean.TryParse(value, out boolValue)) settings.ConfirmDeviceStateChanges = boolValue;
+                    else if (key == "show_cpu_usage" && Boolean.TryParse(value, out boolValue)) settings.ShowCpuUsage = boolValue;
+                    else if (key == "show_gpu_usage" && Boolean.TryParse(value, out boolValue)) settings.ShowGpuUsage = boolValue;
+                    else if (key == "show_ram_usage" && Boolean.TryParse(value, out boolValue)) settings.ShowRamUsage = boolValue;
+                    else if (key == "show_vram_usage" && Boolean.TryParse(value, out boolValue)) settings.ShowVramUsage = boolValue;
+                    else if (TryLoadFreeSpaceSetting(settings, key, value)) { }
                     else if (key == "statistics_theme" && !String.IsNullOrWhiteSpace(value)) settings.StatisticsTheme = value;
                     else if (key == "application_theme" && !String.IsNullOrWhiteSpace(value)) settings.ApplicationTheme = value;
                     else if (key == "show_download_stream" && Boolean.TryParse(value, out boolValue)) settings.ShowDownloadStream = boolValue;
@@ -740,6 +889,23 @@ namespace OffNet
             lines.Add("dynamic_traffic_scale=" + (settings.DynamicTrafficScale ? "true" : "false"));
             lines.Add("fixed_traffic_scale_mbps=" + settings.FixedTrafficScaleMbps.ToString("0.00", CultureInfo.InvariantCulture));
             lines.Add("confirm_device_state_changes=" + (settings.ConfirmDeviceStateChanges ? "true" : "false"));
+            lines.Add("show_cpu_usage=" + (settings.ShowCpuUsage ? "true" : "false"));
+            lines.Add("show_gpu_usage=" + (settings.ShowGpuUsage ? "true" : "false"));
+            lines.Add("show_ram_usage=" + (settings.ShowRamUsage ? "true" : "false"));
+            lines.Add("show_vram_usage=" + (settings.ShowVramUsage ? "true" : "false"));
+            for (int i = 0; i < 3; i++)
+            {
+                string prefix =
+                    "free_space_" +
+                    (i + 1).ToString(CultureInfo.InvariantCulture) +
+                    "_";
+
+                lines.Add(prefix + "enabled=" + (settings.FreeSpaceDriveEnabled[i] ? "true" : "false"));
+                lines.Add(prefix + "path=" + (settings.FreeSpaceDrivePath[i] ?? String.Empty));
+                lines.Add(prefix + "unit=" + NormalizeStorageUnit(settings.FreeSpaceDriveUnit[i]));
+                lines.Add(prefix + "warning_enabled=" + (settings.FreeSpaceWarningEnabled[i] ? "true" : "false"));
+                lines.Add(prefix + "warning_below=" + settings.FreeSpaceWarningBelow[i].ToString("0.###", CultureInfo.InvariantCulture));
+            }
             lines.Add("statistics_theme=" + (String.IsNullOrWhiteSpace(settings.StatisticsTheme) ? "Dark" : settings.StatisticsTheme));
             lines.Add("application_theme=" + (String.IsNullOrWhiteSpace(settings.ApplicationTheme) ? "Muffin" : settings.ApplicationTheme));
             lines.Add("show_download_stream=" + (settings.ShowDownloadStream ? "true" : "false"));
@@ -776,6 +942,47 @@ namespace OffNet
         internal const uint FILE_SHARE_DELETE = 0x00000004;
         internal const uint OPEN_EXISTING = 3;
         internal const uint IOCTL_DISK_PERFORMANCE = 0x00070020;
+
+        internal const uint PDH_FMT_DOUBLE = 0x00000200;
+        internal const uint PDH_FMT_NOCAP100 = 0x00008000;
+        internal const uint PDH_MORE_DATA = 0x800007D2;
+        internal const uint PDH_CSTATUS_VALID_DATA = 0x00000000;
+        internal const uint PDH_CSTATUS_NEW_DATA = 0x00000001;
+
+        [StructLayout(LayoutKind.Sequential)]
+        internal struct FILETIME_NATIVE
+        {
+            internal uint LowDateTime;
+            internal uint HighDateTime;
+        }
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto)]
+        internal struct MEMORYSTATUSEX
+        {
+            internal uint dwLength;
+            internal uint dwMemoryLoad;
+            internal ulong ullTotalPhys;
+            internal ulong ullAvailPhys;
+            internal ulong ullTotalPageFile;
+            internal ulong ullAvailPageFile;
+            internal ulong ullTotalVirtual;
+            internal ulong ullAvailVirtual;
+            internal ulong ullAvailExtendedVirtual;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        internal struct PDH_FMT_COUNTERVALUE_DOUBLE
+        {
+            internal uint CStatus;
+            internal double doubleValue;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        internal struct PDH_FMT_COUNTERVALUE_ITEM_DOUBLE
+        {
+            internal IntPtr szName;
+            internal PDH_FMT_COUNTERVALUE_DOUBLE FmtValue;
+        }
 
         [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
         internal struct DISK_PERFORMANCE
@@ -947,6 +1154,47 @@ namespace OffNet
         [DllImport("kernel32.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
         internal static extern bool CloseHandle(IntPtr hObject);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool GetSystemTimes(
+            out FILETIME_NATIVE lpIdleTime,
+            out FILETIME_NATIVE lpKernelTime,
+            out FILETIME_NATIVE lpUserTime);
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Auto, SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool GlobalMemoryStatusEx(
+            ref MEMORYSTATUSEX lpBuffer);
+
+        [DllImport("pdh.dll", CharSet = CharSet.Unicode)]
+        internal static extern uint PdhOpenQuery(
+            string szDataSource,
+            IntPtr dwUserData,
+            out IntPtr phQuery);
+
+        [DllImport("pdh.dll", CharSet = CharSet.Unicode)]
+        internal static extern uint PdhAddEnglishCounter(
+            IntPtr hQuery,
+            string szFullCounterPath,
+            IntPtr dwUserData,
+            out IntPtr phCounter);
+
+        [DllImport("pdh.dll")]
+        internal static extern uint PdhCollectQueryData(
+            IntPtr hQuery);
+
+        [DllImport("pdh.dll", CharSet = CharSet.Unicode)]
+        internal static extern uint PdhGetFormattedCounterArray(
+            IntPtr hCounter,
+            uint dwFormat,
+            ref uint lpdwBufferSize,
+            ref uint lpdwItemCount,
+            IntPtr ItemBuffer);
+
+        [DllImport("pdh.dll")]
+        internal static extern uint PdhCloseQuery(
+            IntPtr hQuery);
 
         [DllImport("wininet.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
@@ -1343,6 +1591,23 @@ namespace OffNet
         internal readonly string Name;
         internal LanguageChoice(string code, string name) { Code = code; Name = name; }
         public override string ToString() { return Name; }
+    }
+
+    internal sealed class DriveChoice
+    {
+        internal readonly string Path;
+        internal readonly string DisplayName;
+
+        internal DriveChoice(string path, string displayName)
+        {
+            Path = path == null ? String.Empty : path;
+            DisplayName = displayName == null ? Path : displayName;
+        }
+
+        public override string ToString()
+        {
+            return DisplayName;
+        }
     }
 
     internal static class StartupManager
@@ -2103,6 +2368,18 @@ namespace OffNet
         private Button offlineActivityButton;
         private Button diskActivityButton;
 
+        private readonly GroupBox systemTelemetryGroup;
+        private readonly CheckBox cpuUsageCheckBox;
+        private readonly CheckBox gpuUsageCheckBox;
+        private readonly CheckBox ramUsageCheckBox;
+        private readonly CheckBox vramUsageCheckBox;
+        private readonly CheckBox[] freeSpaceEnabledCheckBoxes = new CheckBox[3];
+        private readonly ComboBox[] freeSpaceDriveBoxes = new ComboBox[3];
+        private readonly ComboBox[] freeSpaceUnitBoxes = new ComboBox[3];
+        private readonly CheckBox[] freeSpaceWarningCheckBoxes = new CheckBox[3];
+        private readonly NumericUpDown[] freeSpaceWarningValues = new NumericUpDown[3];
+        private readonly Label systemTelemetryHintLabel;
+
         private readonly CheckBox confirmDeviceChangesCheckBox;
         private readonly CheckBox startupCheckBox;
         private readonly Button defaultsButton;
@@ -2150,7 +2427,7 @@ namespace OffNet
             Height = 920;
             MinimumSize = new Size(660, 560);
             AutoScroll = true;
-            AutoScrollMinSize = new Size(660, 1280);
+            AutoScrollMinSize = new Size(660, 1705);
             Font = new Font("Segoe UI", 9.0f);
 
             languageLabel = new Label();
@@ -2521,22 +2798,126 @@ namespace OffNet
             trafficHintLabel.Size = new Size(592, 170);
             trafficGroup.Controls.Add(trafficHintLabel);
 
+            systemTelemetryGroup = new GroupBox();
+            systemTelemetryGroup.Location = new Point(16, 1127);
+            systemTelemetryGroup.Size = new Size(628, 420);
+            Controls.Add(systemTelemetryGroup);
+
+            cpuUsageCheckBox = new CheckBox();
+            cpuUsageCheckBox.AutoSize = false;
+            cpuUsageCheckBox.Location = new Point(16, 28);
+            cpuUsageCheckBox.Size = new Size(280, 26);
+            cpuUsageCheckBox.Checked = current.ShowCpuUsage;
+            systemTelemetryGroup.Controls.Add(cpuUsageCheckBox);
+
+            gpuUsageCheckBox = new CheckBox();
+            gpuUsageCheckBox.AutoSize = false;
+            gpuUsageCheckBox.Location = new Point(320, 28);
+            gpuUsageCheckBox.Size = new Size(280, 26);
+            gpuUsageCheckBox.Checked = current.ShowGpuUsage;
+            systemTelemetryGroup.Controls.Add(gpuUsageCheckBox);
+
+            ramUsageCheckBox = new CheckBox();
+            ramUsageCheckBox.AutoSize = false;
+            ramUsageCheckBox.Location = new Point(16, 58);
+            ramUsageCheckBox.Size = new Size(280, 26);
+            ramUsageCheckBox.Checked = current.ShowRamUsage;
+            systemTelemetryGroup.Controls.Add(ramUsageCheckBox);
+
+            vramUsageCheckBox = new CheckBox();
+            vramUsageCheckBox.AutoSize = false;
+            vramUsageCheckBox.Location = new Point(320, 58);
+            vramUsageCheckBox.Size = new Size(280, 26);
+            vramUsageCheckBox.Checked = current.ShowVramUsage;
+            systemTelemetryGroup.Controls.Add(vramUsageCheckBox);
+
+            for (int i = 0; i < 3; i++)
+            {
+                int slot = i;
+                int y = 104 + (i * 78);
+
+                freeSpaceEnabledCheckBoxes[i] = new CheckBox();
+                freeSpaceEnabledCheckBoxes[i].AutoSize = false;
+                freeSpaceEnabledCheckBoxes[i].Location = new Point(16, y);
+                freeSpaceEnabledCheckBoxes[i].Size = new Size(126, 24);
+                freeSpaceEnabledCheckBoxes[i].Checked = current.FreeSpaceDriveEnabled[i];
+                systemTelemetryGroup.Controls.Add(freeSpaceEnabledCheckBoxes[i]);
+
+                freeSpaceDriveBoxes[i] = new ComboBox();
+                freeSpaceDriveBoxes[i].DropDownStyle = ComboBoxStyle.DropDownList;
+                freeSpaceDriveBoxes[i].Location = new Point(146, y - 2);
+                freeSpaceDriveBoxes[i].Size = new Size(240, 24);
+                systemTelemetryGroup.Controls.Add(freeSpaceDriveBoxes[i]);
+
+                freeSpaceUnitBoxes[i] = new ComboBox();
+                freeSpaceUnitBoxes[i].DropDownStyle = ComboBoxStyle.DropDownList;
+                freeSpaceUnitBoxes[i].Location = new Point(394, y - 2);
+                freeSpaceUnitBoxes[i].Size = new Size(78, 24);
+                freeSpaceUnitBoxes[i].Items.AddRange(new object[] { "MiB", "GiB", "TiB" });
+                freeSpaceUnitBoxes[i].SelectedItem =
+                    SystemTelemetryMonitor.NormalizeUnit(
+                        current.FreeSpaceDriveUnit[i]);
+                systemTelemetryGroup.Controls.Add(freeSpaceUnitBoxes[i]);
+
+                freeSpaceWarningCheckBoxes[i] = new CheckBox();
+                freeSpaceWarningCheckBoxes[i].AutoSize = false;
+                freeSpaceWarningCheckBoxes[i].Location = new Point(146, y + 30);
+                freeSpaceWarningCheckBoxes[i].Size = new Size(300, 24);
+                freeSpaceWarningCheckBoxes[i].Checked = current.FreeSpaceWarningEnabled[i];
+                systemTelemetryGroup.Controls.Add(freeSpaceWarningCheckBoxes[i]);
+
+                freeSpaceWarningValues[i] = new NumericUpDown();
+                freeSpaceWarningValues[i].DecimalPlaces = 2;
+                freeSpaceWarningValues[i].Minimum = 0.00M;
+                freeSpaceWarningValues[i].Maximum = 1000000000.00M;
+                freeSpaceWarningValues[i].Increment = 1.00M;
+                freeSpaceWarningValues[i].ThousandsSeparator = true;
+                freeSpaceWarningValues[i].Location = new Point(452, y + 28);
+                freeSpaceWarningValues[i].Size = new Size(148, 24);
+                freeSpaceWarningValues[i].Value =
+                    (decimal)Math.Max(
+                        0.0,
+                        Math.Min(
+                            1000000000.0,
+                            current.FreeSpaceWarningBelow[i]));
+                systemTelemetryGroup.Controls.Add(freeSpaceWarningValues[i]);
+
+                freeSpaceEnabledCheckBoxes[i].CheckedChanged += delegate
+                {
+                    UpdateFreeSpaceControls();
+                };
+
+                freeSpaceWarningCheckBoxes[i].CheckedChanged += delegate
+                {
+                    UpdateFreeSpaceControls();
+                };
+            }
+
+            systemTelemetryHintLabel = new Label();
+            systemTelemetryHintLabel.AutoSize = false;
+            systemTelemetryHintLabel.Location = new Point(16, 346);
+            systemTelemetryHintLabel.Size = new Size(592, 62);
+            systemTelemetryGroup.Controls.Add(systemTelemetryHintLabel);
+
+            FillDriveChoices(current);
+            UpdateFreeSpaceControls();
+
             confirmDeviceChangesCheckBox = new CheckBox();
             confirmDeviceChangesCheckBox.AutoSize = false;
-            confirmDeviceChangesCheckBox.Location = new Point(18, 1127);
+            confirmDeviceChangesCheckBox.Location = new Point(18, 1560);
             confirmDeviceChangesCheckBox.Size = new Size(620, 34);
             confirmDeviceChangesCheckBox.Checked = current.ConfirmDeviceStateChanges;
             Controls.Add(confirmDeviceChangesCheckBox);
 
             startupCheckBox = new CheckBox();
             startupCheckBox.AutoSize = false;
-            startupCheckBox.Location = new Point(18, 1165);
+            startupCheckBox.Location = new Point(18, 1598);
             startupCheckBox.Size = new Size(620, 34);
             startupCheckBox.Checked = startWithWindows;
             Controls.Add(startupCheckBox);
 
             defaultsButton = new Button();
-            defaultsButton.Location = new Point(16, 1209);
+            defaultsButton.Location = new Point(16, 1642);
             defaultsButton.Size = new Size(165, 32);
             defaultsButton.Click += delegate
             {
@@ -2571,22 +2952,37 @@ namespace OffNet
                 taskbarTextShadowCheckBox.Checked = false;
                 trafficOverviewCheckBox.Checked = false;
                 taskbarTrafficCheckBox.Checked = false;
+                cpuUsageCheckBox.Checked = false;
+                gpuUsageCheckBox.Checked = false;
+                ramUsageCheckBox.Checked = false;
+                vramUsageCheckBox.Checked = false;
+                for (int i = 0; i < 3; i++)
+                {
+                    freeSpaceEnabledCheckBoxes[i].Checked = false;
+                    freeSpaceUnitBoxes[i].SelectedItem = "GiB";
+                    freeSpaceWarningCheckBoxes[i].Checked = false;
+                    freeSpaceWarningValues[i].Value = 10.00M;
+
+                    if (freeSpaceDriveBoxes[i].Items.Count > 0)
+                        freeSpaceDriveBoxes[i].SelectedIndex = 0;
+                }
                 SelectTaskbarFont("Segoe UI Semibold");
 
                 UpdateColorButtons();
                 UpdateShadowControls();
                 UpdateScaleModeControls();
+                UpdateFreeSpaceControls();
             };
             Controls.Add(defaultsButton);
 
             projectButton = new Button();
-            projectButton.Location = new Point(190, 1209);
+            projectButton.Location = new Point(190, 1642);
             projectButton.Size = new Size(190, 32);
             projectButton.Click += delegate { ShellHelper.OpenProjectPage(); };
             Controls.Add(projectButton);
 
             okButton = new Button();
-            okButton.Location = new Point(454, 1209);
+            okButton.Location = new Point(454, 1642);
             okButton.Size = new Size(90, 32);
             okButton.Click += delegate
             {
@@ -2599,7 +2995,7 @@ namespace OffNet
             Controls.Add(okButton);
 
             cancelButton = new Button();
-            cancelButton.Location = new Point(554, 1209);
+            cancelButton.Location = new Point(554, 1642);
             cancelButton.Size = new Size(90, 32);
             cancelButton.DialogResult = DialogResult.Cancel;
             Controls.Add(cancelButton);
@@ -2673,6 +3069,7 @@ namespace OffNet
                 AppThemePalette.FromName(name);
             hintLabel.ForeColor = palette.SecondaryText;
             trafficHintLabel.ForeColor = palette.SecondaryText;
+            systemTelemetryHintLabel.ForeColor = palette.SecondaryText;
 
             UpdateColorButtons();
         }
@@ -2838,6 +3235,138 @@ namespace OffNet
             taskbarFontBox.SelectedIndex = 0;
         }
 
+        private void FillDriveChoices(AppSettings current)
+        {
+            List<DriveChoice> choices =
+                new List<DriveChoice>();
+
+            choices.Add(
+                new DriveChoice(
+                    String.Empty,
+                    "—"));
+
+            try
+            {
+                DriveInfo[] drives =
+                    DriveInfo.GetDrives();
+
+                foreach (DriveInfo drive in drives)
+                {
+                    try
+                    {
+                        if (!drive.IsReady ||
+                            drive.DriveType == DriveType.CDRom)
+                        {
+                            continue;
+                        }
+
+                        string label = drive.Name;
+
+                        if (!String.IsNullOrWhiteSpace(drive.VolumeLabel))
+                        {
+                            label +=
+                                " [" +
+                                drive.VolumeLabel +
+                                "]";
+                        }
+
+                        choices.Add(
+                            new DriveChoice(
+                                drive.Name,
+                                label));
+                    }
+                    catch
+                    {
+                    }
+                }
+            }
+            catch
+            {
+            }
+
+            for (int i = 0; i < 3; i++)
+            {
+                ComboBox box =
+                    freeSpaceDriveBoxes[i];
+
+                box.BeginUpdate();
+
+                try
+                {
+                    box.Items.Clear();
+
+                    foreach (DriveChoice choice in choices)
+                    {
+                        box.Items.Add(
+                            new DriveChoice(
+                                choice.Path,
+                                choice.DisplayName));
+                    }
+
+                    string wanted =
+                        current == null
+                            ? String.Empty
+                            : current.FreeSpaceDrivePath[i];
+
+                    int selected = 0;
+
+                    for (int index = 0;
+                         index < box.Items.Count;
+                         index++)
+                    {
+                        DriveChoice choice =
+                            box.Items[index] as DriveChoice;
+
+                        if (choice != null &&
+                            String.Equals(
+                                choice.Path,
+                                wanted,
+                                StringComparison.OrdinalIgnoreCase))
+                        {
+                            selected = index;
+                            break;
+                        }
+                    }
+
+                    if (!String.IsNullOrWhiteSpace(wanted) &&
+                        selected == 0)
+                    {
+                        box.Items.Add(
+                            new DriveChoice(
+                                wanted,
+                                wanted));
+
+                        selected =
+                            box.Items.Count - 1;
+                    }
+
+                    if (box.Items.Count > 0)
+                        box.SelectedIndex = selected;
+                }
+                finally
+                {
+                    box.EndUpdate();
+                }
+            }
+        }
+
+        private void UpdateFreeSpaceControls()
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                bool enabled =
+                    freeSpaceEnabledCheckBoxes[i] != null &&
+                    freeSpaceEnabledCheckBoxes[i].Checked;
+
+                freeSpaceDriveBoxes[i].Enabled = enabled;
+                freeSpaceUnitBoxes[i].Enabled = enabled;
+                freeSpaceWarningCheckBoxes[i].Enabled = enabled;
+                freeSpaceWarningValues[i].Enabled =
+                    enabled &&
+                    freeSpaceWarningCheckBoxes[i].Checked;
+            }
+        }
+
         private Color PickColor(Color current)
         {
             colorDialog.Color = current;
@@ -2927,6 +3456,20 @@ namespace OffNet
             scaleDiskActivityCheckBox.Text = Localization.T("AffectsScale");
             trafficHintLabel.Text = Localization.T("TrafficOptionsHint");
 
+            systemTelemetryGroup.Text = Localization.T("SystemTelemetryGroup");
+            cpuUsageCheckBox.Text = Localization.T("ShowCpuUsage");
+            gpuUsageCheckBox.Text = Localization.T("ShowGpuUsage");
+            ramUsageCheckBox.Text = Localization.T("ShowRamUsage");
+            vramUsageCheckBox.Text = Localization.T("ShowVramUsage");
+            for (int i = 0; i < 3; i++)
+            {
+                freeSpaceEnabledCheckBoxes[i].Text =
+                    Localization.F("FreeSpaceSlot", i + 1);
+                freeSpaceWarningCheckBoxes[i].Text =
+                    Localization.T("WarnBelow");
+            }
+            systemTelemetryHintLabel.Text = Localization.T("SystemTelemetryHint");
+
             confirmDeviceChangesCheckBox.Text = Localization.T("ConfirmDeviceChanges");
             startupCheckBox.Text = Localization.T("StartWithWindows");
             defaultsButton.Text = Localization.T("RestoreDefaults");
@@ -2980,6 +3523,37 @@ namespace OffNet
             ResultSettings.UploadColorArgb = uploadColor.ToArgb();
             ResultSettings.OfflineActivityColorArgb = offlineActivityColor.ToArgb();
             ResultSettings.DiskActivityColorArgb = diskActivityColor.ToArgb();
+
+            ResultSettings.ShowCpuUsage = cpuUsageCheckBox.Checked;
+            ResultSettings.ShowGpuUsage = gpuUsageCheckBox.Checked;
+            ResultSettings.ShowRamUsage = ramUsageCheckBox.Checked;
+            ResultSettings.ShowVramUsage = vramUsageCheckBox.Checked;
+
+            for (int i = 0; i < 3; i++)
+            {
+                ResultSettings.FreeSpaceDriveEnabled[i] =
+                    freeSpaceEnabledCheckBoxes[i].Checked;
+
+                DriveChoice driveChoice =
+                    freeSpaceDriveBoxes[i].SelectedItem as DriveChoice;
+
+                ResultSettings.FreeSpaceDrivePath[i] =
+                    driveChoice == null
+                        ? String.Empty
+                        : driveChoice.Path;
+
+                ResultSettings.FreeSpaceDriveUnit[i] =
+                    SystemTelemetryMonitor.NormalizeUnit(
+                        freeSpaceUnitBoxes[i].SelectedItem == null
+                            ? "GiB"
+                            : freeSpaceUnitBoxes[i].SelectedItem.ToString());
+
+                ResultSettings.FreeSpaceWarningEnabled[i] =
+                    freeSpaceWarningCheckBoxes[i].Checked;
+
+                ResultSettings.FreeSpaceWarningBelow[i] =
+                    (double)freeSpaceWarningValues[i].Value;
+            }
 
             ResultSettings.ConfirmDeviceStateChanges =
                 confirmDeviceChangesCheckBox.Checked;
@@ -3379,6 +3953,1255 @@ namespace OffNet
             EventHandler changed = ManagedDevicesChanged;
             if (changed != null) changed(this, EventArgs.Empty);
             if (errors.Count > 0) MessageBox.Show(String.Join("\r\n\r\n", errors.ToArray()), Program.AppName, MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
+
+
+    internal sealed class CpuUsageCounter
+    {
+        private bool hasBaseline;
+        private ulong previousIdle;
+        private ulong previousKernel;
+        private ulong previousUser;
+
+        internal double? SamplePercent()
+        {
+            NativeMethods.FILETIME_NATIVE idle;
+            NativeMethods.FILETIME_NATIVE kernel;
+            NativeMethods.FILETIME_NATIVE user;
+
+            if (!NativeMethods.GetSystemTimes(
+                out idle,
+                out kernel,
+                out user))
+            {
+                return null;
+            }
+
+            ulong idleValue = ToUInt64(idle);
+            ulong kernelValue = ToUInt64(kernel);
+            ulong userValue = ToUInt64(user);
+
+            if (!hasBaseline)
+            {
+                previousIdle = idleValue;
+                previousKernel = kernelValue;
+                previousUser = userValue;
+                hasBaseline = true;
+                return null;
+            }
+
+            ulong idleDelta =
+                idleValue >= previousIdle
+                    ? idleValue - previousIdle
+                    : 0;
+
+            ulong kernelDelta =
+                kernelValue >= previousKernel
+                    ? kernelValue - previousKernel
+                    : 0;
+
+            ulong userDelta =
+                userValue >= previousUser
+                    ? userValue - previousUser
+                    : 0;
+
+            previousIdle = idleValue;
+            previousKernel = kernelValue;
+            previousUser = userValue;
+
+            double total =
+                (double)kernelDelta +
+                (double)userDelta;
+
+            if (total <= 0.0)
+                return null;
+
+            double busy =
+                Math.Max(
+                    0.0,
+                    total - idleDelta);
+
+            return Math.Max(
+                0.0,
+                Math.Min(
+                    100.0,
+                    (busy / total) * 100.0));
+        }
+
+        internal void Reset()
+        {
+            hasBaseline = false;
+            previousIdle = 0;
+            previousKernel = 0;
+            previousUser = 0;
+        }
+
+        private static ulong ToUInt64(
+            NativeMethods.FILETIME_NATIVE value)
+        {
+            return
+                ((ulong)value.HighDateTime << 32) |
+                value.LowDateTime;
+        }
+    }
+
+    internal sealed class PdhWildcardCounter : IDisposable
+    {
+        private readonly string counterPath;
+        private readonly bool noCap100;
+        private IntPtr query = IntPtr.Zero;
+        private IntPtr counter = IntPtr.Zero;
+        private bool initialized;
+
+        internal PdhWildcardCounter(
+            string path,
+            bool allowValuesAbove100)
+        {
+            counterPath = path;
+            noCap100 = allowValuesAbove100;
+        }
+
+        internal Dictionary<string, double> SampleValues()
+        {
+            Dictionary<string, double> values =
+                new Dictionary<string, double>(
+                    StringComparer.OrdinalIgnoreCase);
+
+            if (!EnsureInitialized())
+                return values;
+
+            try
+            {
+                uint collectResult =
+                    NativeMethods.PdhCollectQueryData(query);
+
+                if (collectResult != 0)
+                    return values;
+
+                uint bufferSize = 0;
+                uint itemCount = 0;
+                uint format =
+                    NativeMethods.PDH_FMT_DOUBLE |
+                    (noCap100
+                        ? NativeMethods.PDH_FMT_NOCAP100
+                        : 0U);
+
+                uint result =
+                    NativeMethods.PdhGetFormattedCounterArray(
+                        counter,
+                        format,
+                        ref bufferSize,
+                        ref itemCount,
+                        IntPtr.Zero);
+
+                if (result != NativeMethods.PDH_MORE_DATA ||
+                    bufferSize == 0 ||
+                    itemCount == 0)
+                {
+                    return values;
+                }
+
+                IntPtr buffer =
+                    Marshal.AllocHGlobal(
+                        checked((int)bufferSize));
+
+                try
+                {
+                    result =
+                        NativeMethods.PdhGetFormattedCounterArray(
+                            counter,
+                            format,
+                            ref bufferSize,
+                            ref itemCount,
+                            buffer);
+
+                    if (result != 0)
+                        return values;
+
+                    int itemSize =
+                        Marshal.SizeOf(
+                            typeof(
+                                NativeMethods.PDH_FMT_COUNTERVALUE_ITEM_DOUBLE));
+
+                    for (uint i = 0; i < itemCount; i++)
+                    {
+                        IntPtr itemPointer =
+                            new IntPtr(
+                                buffer.ToInt64() +
+                                ((long)i * itemSize));
+
+                        NativeMethods.PDH_FMT_COUNTERVALUE_ITEM_DOUBLE item =
+                            (NativeMethods.PDH_FMT_COUNTERVALUE_ITEM_DOUBLE)
+                            Marshal.PtrToStructure(
+                                itemPointer,
+                                typeof(
+                                    NativeMethods.PDH_FMT_COUNTERVALUE_ITEM_DOUBLE));
+
+                        uint status = item.FmtValue.CStatus;
+
+                        if (status != NativeMethods.PDH_CSTATUS_VALID_DATA &&
+                            status != NativeMethods.PDH_CSTATUS_NEW_DATA)
+                        {
+                            continue;
+                        }
+
+                        string name =
+                            item.szName == IntPtr.Zero
+                                ? String.Empty
+                                : Marshal.PtrToStringUni(
+                                    item.szName);
+
+                        if (String.IsNullOrWhiteSpace(name))
+                            continue;
+
+                        double value = item.FmtValue.doubleValue;
+
+                        if (Double.IsNaN(value) ||
+                            Double.IsInfinity(value) ||
+                            value < 0.0)
+                        {
+                            continue;
+                        }
+
+                        values[name] = value;
+                    }
+                }
+                finally
+                {
+                    Marshal.FreeHGlobal(buffer);
+                }
+            }
+            catch
+            {
+            }
+
+            return values;
+        }
+
+        private bool EnsureInitialized()
+        {
+            if (initialized)
+                return query != IntPtr.Zero &&
+                       counter != IntPtr.Zero;
+
+            initialized = true;
+
+            try
+            {
+                uint result =
+                    NativeMethods.PdhOpenQuery(
+                        null,
+                        IntPtr.Zero,
+                        out query);
+
+                if (result != 0 ||
+                    query == IntPtr.Zero)
+                {
+                    query = IntPtr.Zero;
+                    return false;
+                }
+
+                result =
+                    NativeMethods.PdhAddEnglishCounter(
+                        query,
+                        counterPath,
+                        IntPtr.Zero,
+                        out counter);
+
+                if (result != 0 ||
+                    counter == IntPtr.Zero)
+                {
+                    NativeMethods.PdhCloseQuery(query);
+                    query = IntPtr.Zero;
+                    counter = IntPtr.Zero;
+                    return false;
+                }
+
+                // Establish a baseline for rate-style counters.
+                NativeMethods.PdhCollectQueryData(query);
+                return true;
+            }
+            catch
+            {
+                if (query != IntPtr.Zero)
+                {
+                    try
+                    {
+                        NativeMethods.PdhCloseQuery(query);
+                    }
+                    catch
+                    {
+                    }
+                }
+
+                query = IntPtr.Zero;
+                counter = IntPtr.Zero;
+                return false;
+            }
+        }
+
+        public void Dispose()
+        {
+            if (query != IntPtr.Zero)
+            {
+                try
+                {
+                    NativeMethods.PdhCloseQuery(query);
+                }
+                catch
+                {
+                }
+            }
+
+            query = IntPtr.Zero;
+            counter = IntPtr.Zero;
+            initialized = false;
+        }
+    }
+
+    internal sealed class GpuTelemetryCounter : IDisposable
+    {
+        private readonly PdhWildcardCounter gpuEngineCounter =
+            new PdhWildcardCounter(
+                @"\GPU Engine(*)\Utilization Percentage",
+                true);
+
+        private readonly PdhWildcardCounter dedicatedMemoryCounter =
+            new PdhWildcardCounter(
+                @"\GPU Adapter Memory(*)\Dedicated Usage",
+                true);
+
+        private long cachedDedicatedVramBytes;
+        private DateTime nextVramCapacityRefreshUtc =
+            DateTime.MinValue;
+
+        internal double? SampleGpuPercent()
+        {
+            Dictionary<string, double> values =
+                gpuEngineCounter.SampleValues();
+
+            if (values.Count == 0)
+                return null;
+
+            Dictionary<string, double> engineTotals =
+                new Dictionary<string, double>(
+                    StringComparer.OrdinalIgnoreCase);
+
+            double fallbackMaximum = 0.0;
+
+            foreach (KeyValuePair<string, double> pair in values)
+            {
+                fallbackMaximum =
+                    Math.Max(
+                        fallbackMaximum,
+                        pair.Value);
+
+                string key =
+                    NormalizeEngineKey(pair.Key);
+
+                double existing;
+                engineTotals.TryGetValue(
+                    key,
+                    out existing);
+
+                engineTotals[key] =
+                    existing +
+                    pair.Value;
+            }
+
+            double maximum = fallbackMaximum;
+
+            foreach (double value in engineTotals.Values)
+                maximum = Math.Max(maximum, value);
+
+            return Math.Max(
+                0.0,
+                Math.Min(
+                    100.0,
+                    maximum));
+        }
+
+        internal double? SampleVramPercent()
+        {
+            Dictionary<string, double> values =
+                dedicatedMemoryCounter.SampleValues();
+
+            if (values.Count == 0)
+                return null;
+
+            double usedBytes = 0.0;
+
+            foreach (double value in values.Values)
+                usedBytes += Math.Max(0.0, value);
+
+            long totalBytes =
+                GetDedicatedVramBytes();
+
+            if (totalBytes <= 0)
+                return null;
+
+            return Math.Max(
+                0.0,
+                Math.Min(
+                    100.0,
+                    (usedBytes /
+                     totalBytes) *
+                    100.0));
+        }
+
+        private long GetDedicatedVramBytes()
+        {
+            DateTime now = DateTime.UtcNow;
+
+            if (now < nextVramCapacityRefreshUtc &&
+                cachedDedicatedVramBytes > 0)
+            {
+                return cachedDedicatedVramBytes;
+            }
+
+            cachedDedicatedVramBytes =
+                DiscoverDedicatedVramBytes();
+
+            nextVramCapacityRefreshUtc =
+                now.AddMinutes(10);
+
+            return cachedDedicatedVramBytes;
+        }
+
+        private static string NormalizeEngineKey(
+            string instanceName)
+        {
+            if (String.IsNullOrWhiteSpace(instanceName))
+                return String.Empty;
+
+            int luid =
+                instanceName.IndexOf(
+                    "_luid_",
+                    StringComparison.OrdinalIgnoreCase);
+
+            if (luid >= 0)
+                return instanceName.Substring(luid);
+
+            int phys =
+                instanceName.IndexOf(
+                    "_phys_",
+                    StringComparison.OrdinalIgnoreCase);
+
+            if (phys >= 0)
+                return instanceName.Substring(phys);
+
+            return instanceName;
+        }
+
+        private static long DiscoverDedicatedVramBytes()
+        {
+            long maximum = 0;
+
+            maximum =
+                Math.Max(
+                    maximum,
+                    ReadDirectXRegistryVram());
+
+            maximum =
+                Math.Max(
+                    maximum,
+                    ReadVideoRegistryVram());
+
+            return maximum;
+        }
+
+        private static long ReadDirectXRegistryVram()
+        {
+            long maximum = 0;
+
+            try
+            {
+                using (RegistryKey root =
+                    Registry.LocalMachine.OpenSubKey(
+                        @"SOFTWARE\Microsoft\DirectX"))
+                {
+                    if (root == null)
+                        return 0;
+
+                    foreach (string subName in root.GetSubKeyNames())
+                    {
+                        using (RegistryKey key =
+                            root.OpenSubKey(subName))
+                        {
+                            if (key == null)
+                                continue;
+
+                            maximum =
+                                Math.Max(
+                                    maximum,
+                                    ReadRegistryByteValue(
+                                        key.GetValue(
+                                            "DedicatedVideoMemory")));
+                        }
+                    }
+                }
+            }
+            catch
+            {
+            }
+
+            return maximum;
+        }
+
+        private static long ReadVideoRegistryVram()
+        {
+            long maximum = 0;
+
+            try
+            {
+                using (RegistryKey root =
+                    Registry.LocalMachine.OpenSubKey(
+                        @"SYSTEM\CurrentControlSet\Control\Video"))
+                {
+                    if (root == null)
+                        return 0;
+
+                    foreach (string adapter in root.GetSubKeyNames())
+                    {
+                        using (RegistryKey adapterKey =
+                            root.OpenSubKey(adapter))
+                        {
+                            if (adapterKey == null)
+                                continue;
+
+                            foreach (string child in adapterKey.GetSubKeyNames())
+                            {
+                                using (RegistryKey key =
+                                    adapterKey.OpenSubKey(child))
+                                {
+                                    if (key == null)
+                                        continue;
+
+                                    maximum =
+                                        Math.Max(
+                                            maximum,
+                                            ReadRegistryByteValue(
+                                                key.GetValue(
+                                                    "HardwareInformation.qwMemorySize")));
+
+                                    maximum =
+                                        Math.Max(
+                                            maximum,
+                                            ReadRegistryByteValue(
+                                                key.GetValue(
+                                                    "HardwareInformation.MemorySize")));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            catch
+            {
+            }
+
+            return maximum;
+        }
+
+        private static long ReadRegistryByteValue(object value)
+        {
+            if (value == null)
+                return 0;
+
+            try
+            {
+                if (value is long)
+                    return Math.Max(0L, (long)value);
+
+                if (value is int)
+                {
+                    uint converted =
+                        unchecked((uint)(int)value);
+
+                    return converted;
+                }
+
+                byte[] bytes = value as byte[];
+
+                if (bytes != null)
+                {
+                    if (bytes.Length >= 8)
+                        return Math.Max(
+                            0L,
+                            BitConverter.ToInt64(bytes, 0));
+
+                    if (bytes.Length >= 4)
+                        return BitConverter.ToUInt32(bytes, 0);
+                }
+            }
+            catch
+            {
+            }
+
+            return 0;
+        }
+
+        public void Dispose()
+        {
+            gpuEngineCounter.Dispose();
+            dedicatedMemoryCounter.Dispose();
+        }
+    }
+
+    internal sealed class FreeSpaceValue
+    {
+        internal int Slot;
+        internal string DrivePath;
+        internal string Unit;
+        internal double Value;
+        internal bool Available;
+    }
+
+    internal sealed class FreeSpaceWarningInfo
+    {
+        internal int Slot;
+        internal string DrivePath;
+        internal string Unit;
+        internal double FreeValue;
+        internal double Threshold;
+    }
+
+    internal sealed class SystemTelemetrySnapshot
+    {
+        internal DateTime TimestampUtc;
+        internal double? CpuPercent;
+        internal double? GpuPercent;
+        internal double? RamPercent;
+        internal double? VramPercent;
+        internal readonly List<FreeSpaceValue> FreeSpace =
+            new List<FreeSpaceValue>();
+    }
+
+    internal sealed class SystemTelemetryMonitor : IDisposable
+    {
+        private readonly object sync = new object();
+        private readonly CpuUsageCounter cpuCounter =
+            new CpuUsageCounter();
+        private readonly GpuTelemetryCounter gpuCounter =
+            new GpuTelemetryCounter();
+
+        private readonly bool[] warningActive =
+            new bool[3];
+
+        private readonly string[] warningSignature =
+            new string[3] { "", "", "" };
+
+        private SystemTelemetrySnapshot latest =
+            new SystemTelemetrySnapshot();
+
+        internal List<FreeSpaceWarningInfo> Sample(
+            AppSettings settings)
+        {
+            List<FreeSpaceWarningInfo> warnings =
+                new List<FreeSpaceWarningInfo>();
+
+            if (settings == null)
+                return warnings;
+
+            SystemTelemetrySnapshot snapshot =
+                new SystemTelemetrySnapshot();
+
+            snapshot.TimestampUtc = DateTime.UtcNow;
+
+            if (settings.ShowCpuUsage)
+                snapshot.CpuPercent =
+                    cpuCounter.SamplePercent();
+            else
+                cpuCounter.Reset();
+
+            if (settings.ShowRamUsage)
+                snapshot.RamPercent =
+                    ReadRamPercent();
+
+            if (settings.ShowGpuUsage)
+                snapshot.GpuPercent =
+                    gpuCounter.SampleGpuPercent();
+
+            if (settings.ShowVramUsage)
+                snapshot.VramPercent =
+                    gpuCounter.SampleVramPercent();
+
+            for (int i = 0; i < 3; i++)
+            {
+                if (!settings.FreeSpaceDriveEnabled[i])
+                {
+                    warningActive[i] = false;
+                    warningSignature[i] = String.Empty;
+                    continue;
+                }
+
+                FreeSpaceValue drive =
+                    ReadFreeSpace(
+                        i,
+                        settings.FreeSpaceDrivePath[i],
+                        settings.FreeSpaceDriveUnit[i]);
+
+                snapshot.FreeSpace.Add(drive);
+
+                string signature =
+                    (settings.FreeSpaceDrivePath[i] ?? String.Empty) +
+                    "|" +
+                    (settings.FreeSpaceDriveUnit[i] ?? "GiB") +
+                    "|" +
+                    settings.FreeSpaceWarningEnabled[i].ToString() +
+                    "|" +
+                    settings.FreeSpaceWarningBelow[i].ToString(
+                        "R",
+                        CultureInfo.InvariantCulture);
+
+                if (!String.Equals(
+                    signature,
+                    warningSignature[i],
+                    StringComparison.Ordinal))
+                {
+                    warningSignature[i] = signature;
+                    warningActive[i] = false;
+                }
+
+                if (!settings.FreeSpaceWarningEnabled[i] ||
+                    !drive.Available)
+                {
+                    warningActive[i] = false;
+                    continue;
+                }
+
+                double threshold =
+                    Math.Max(
+                        0.0,
+                        settings.FreeSpaceWarningBelow[i]);
+
+                if (drive.Value < threshold)
+                {
+                    if (!warningActive[i])
+                    {
+                        FreeSpaceWarningInfo warning =
+                            new FreeSpaceWarningInfo();
+
+                        warning.Slot = i;
+                        warning.DrivePath = drive.DrivePath;
+                        warning.Unit = drive.Unit;
+                        warning.FreeValue = drive.Value;
+                        warning.Threshold = threshold;
+                        warnings.Add(warning);
+                        warningActive[i] = true;
+                    }
+                }
+                else
+                {
+                    warningActive[i] = false;
+                }
+            }
+
+            lock (sync)
+            {
+                latest = snapshot;
+            }
+
+            return warnings;
+        }
+
+        internal SystemTelemetrySnapshot GetSnapshot()
+        {
+            lock (sync)
+            {
+                SystemTelemetrySnapshot copy =
+                    new SystemTelemetrySnapshot();
+
+                copy.TimestampUtc = latest.TimestampUtc;
+                copy.CpuPercent = latest.CpuPercent;
+                copy.GpuPercent = latest.GpuPercent;
+                copy.RamPercent = latest.RamPercent;
+                copy.VramPercent = latest.VramPercent;
+
+                foreach (FreeSpaceValue value in latest.FreeSpace)
+                {
+                    FreeSpaceValue cloned =
+                        new FreeSpaceValue();
+
+                    cloned.Slot = value.Slot;
+                    cloned.DrivePath = value.DrivePath;
+                    cloned.Unit = value.Unit;
+                    cloned.Value = value.Value;
+                    cloned.Available = value.Available;
+                    copy.FreeSpace.Add(cloned);
+                }
+
+                return copy;
+            }
+        }
+
+        internal static bool HasEnabledTelemetry(
+            AppSettings settings)
+        {
+            if (settings == null)
+                return false;
+
+            if (settings.ShowCpuUsage ||
+                settings.ShowGpuUsage ||
+                settings.ShowRamUsage ||
+                settings.ShowVramUsage)
+            {
+                return true;
+            }
+
+            for (int i = 0; i < 3; i++)
+            {
+                if (settings.FreeSpaceDriveEnabled[i])
+                    return true;
+            }
+
+            return false;
+        }
+
+        private static double? ReadRamPercent()
+        {
+            NativeMethods.MEMORYSTATUSEX status =
+                new NativeMethods.MEMORYSTATUSEX();
+
+            status.dwLength =
+                (uint)Marshal.SizeOf(
+                    typeof(
+                        NativeMethods.MEMORYSTATUSEX));
+
+            if (!NativeMethods.GlobalMemoryStatusEx(
+                ref status))
+            {
+                return null;
+            }
+
+            if (status.ullTotalPhys == 0)
+                return null;
+
+            double used =
+                status.ullTotalPhys >= status.ullAvailPhys
+                    ? status.ullTotalPhys - status.ullAvailPhys
+                    : 0.0;
+
+            return Math.Max(
+                0.0,
+                Math.Min(
+                    100.0,
+                    (used /
+                     status.ullTotalPhys) *
+                    100.0));
+        }
+
+        private static FreeSpaceValue ReadFreeSpace(
+            int slot,
+            string path,
+            string unit)
+        {
+            FreeSpaceValue result =
+                new FreeSpaceValue();
+
+            result.Slot = slot;
+            result.DrivePath =
+                path == null ? String.Empty : path.Trim();
+            result.Unit =
+                NormalizeUnit(unit);
+
+            if (String.IsNullOrWhiteSpace(
+                result.DrivePath))
+            {
+                return result;
+            }
+
+            try
+            {
+                string root =
+                    Path.GetPathRoot(
+                        result.DrivePath);
+
+                if (String.IsNullOrWhiteSpace(root))
+                    root = result.DrivePath;
+
+                DriveInfo drive =
+                    new DriveInfo(root);
+
+                if (!drive.IsReady)
+                    return result;
+
+                result.DrivePath =
+                    drive.Name;
+
+                result.Value =
+                    ConvertBytes(
+                        drive.AvailableFreeSpace,
+                        result.Unit);
+
+                result.Available = true;
+            }
+            catch
+            {
+            }
+
+            return result;
+        }
+
+        internal static string NormalizeUnit(string unit)
+        {
+            if (String.Equals(
+                unit,
+                "MiB",
+                StringComparison.OrdinalIgnoreCase))
+            {
+                return "MiB";
+            }
+
+            if (String.Equals(
+                unit,
+                "TiB",
+                StringComparison.OrdinalIgnoreCase))
+            {
+                return "TiB";
+            }
+
+            return "GiB";
+        }
+
+        internal static double ConvertBytes(
+            long bytes,
+            string unit)
+        {
+            double divisor;
+
+            if (String.Equals(
+                unit,
+                "MiB",
+                StringComparison.OrdinalIgnoreCase))
+            {
+                divisor = 1024.0 * 1024.0;
+            }
+            else if (String.Equals(
+                unit,
+                "TiB",
+                StringComparison.OrdinalIgnoreCase))
+            {
+                divisor =
+                    1024.0 *
+                    1024.0 *
+                    1024.0 *
+                    1024.0;
+            }
+            else
+            {
+                divisor =
+                    1024.0 *
+                    1024.0 *
+                    1024.0;
+            }
+
+            return bytes / divisor;
+        }
+
+        public void Dispose()
+        {
+            gpuCounter.Dispose();
+        }
+    }
+
+    internal static class SystemTelemetryFormatter
+    {
+        internal static string BuildCompactText(
+            AppSettings settings,
+            SystemTelemetrySnapshot snapshot)
+        {
+            if (settings == null ||
+                snapshot == null)
+            {
+                return String.Empty;
+            }
+
+            List<string> parts =
+                new List<string>();
+
+            if (settings.ShowCpuUsage)
+                parts.Add(
+                    "CPU " +
+                    FormatPercent(snapshot.CpuPercent));
+
+            if (settings.ShowGpuUsage)
+                parts.Add(
+                    "GPU " +
+                    FormatPercent(snapshot.GpuPercent));
+
+            if (settings.ShowRamUsage)
+                parts.Add(
+                    "RAM " +
+                    FormatPercent(snapshot.RamPercent));
+
+            if (settings.ShowVramUsage)
+                parts.Add(
+                    "VRAM " +
+                    FormatPercent(snapshot.VramPercent));
+
+            foreach (FreeSpaceValue drive in snapshot.FreeSpace)
+            {
+                string label =
+                    String.IsNullOrWhiteSpace(drive.DrivePath)
+                        ? "?"
+                        : drive.DrivePath.TrimEnd(
+                            '\\',
+                            '/');
+
+                if (drive.Available)
+                {
+                    parts.Add(
+                        label +
+                        " " +
+                        drive.Value.ToString(
+                            drive.Value >= 100.0
+                                ? "0"
+                                : "0.0",
+                            CultureInfo.CurrentCulture) +
+                        drive.Unit);
+                }
+                else
+                {
+                    parts.Add(
+                        label +
+                        " " +
+                        Localization.T("Unavailable"));
+                }
+            }
+
+            return String.Join(
+                "   ",
+                parts.ToArray());
+        }
+
+        internal static string FormatPercent(
+            double? value)
+        {
+            if (!value.HasValue)
+                return Localization.T("Unavailable");
+
+            return
+                value.Value.ToString(
+                    "0.0",
+                    CultureInfo.CurrentCulture) +
+                "%";
+        }
+    }
+
+    internal sealed class SystemTelemetryControl : Control
+    {
+        private readonly SystemTelemetryMonitor monitor;
+        private AppSettings settings;
+
+        internal SystemTelemetryControl(
+            SystemTelemetryMonitor telemetryMonitor,
+            AppSettings appSettings)
+        {
+            monitor = telemetryMonitor;
+            settings = appSettings.Clone();
+            Font = new Font("Segoe UI", 8.5f);
+            DoubleBuffered = true;
+            SetStyle(
+                ControlStyles.AllPaintingInWmPaint |
+                ControlStyles.OptimizedDoubleBuffer |
+                ControlStyles.UserPaint,
+                true);
+            UpdateSettings(appSettings);
+        }
+
+        internal void UpdateSettings(
+            AppSettings appSettings)
+        {
+            settings = appSettings.Clone();
+
+            int lines = 1;
+
+            if (settings.ShowCpuUsage ||
+                settings.ShowGpuUsage ||
+                settings.ShowRamUsage ||
+                settings.ShowVramUsage)
+            {
+                lines++;
+            }
+
+            for (int i = 0; i < 3; i++)
+            {
+                if (settings.FreeSpaceDriveEnabled[i])
+                    lines++;
+            }
+
+            Size =
+                new Size(
+                    360,
+                    Math.Max(
+                        48,
+                        12 + (lines * 21)));
+
+            Invalidate();
+        }
+
+        protected override void OnPaint(
+            PaintEventArgs e)
+        {
+            StatisticsThemePalette palette =
+                StatisticsThemePalette.FromName(
+                    settings.StatisticsTheme);
+
+            e.Graphics.Clear(
+                palette.Background);
+
+            Rectangle bounds =
+                ClientRectangle;
+
+            using (Pen border =
+                new Pen(palette.Border))
+            {
+                e.Graphics.DrawRectangle(
+                    border,
+                    0,
+                    0,
+                    Math.Max(0, bounds.Width - 1),
+                    Math.Max(0, bounds.Height - 1));
+            }
+
+            int y = 6;
+
+            using (Font titleFont =
+                new Font(
+                    Font,
+                    FontStyle.Bold))
+            {
+                TextRenderer.DrawText(
+                    e.Graphics,
+                    Localization.T(
+                        "SystemTelemetryGroup"),
+                    titleFont,
+                    new Rectangle(
+                        8,
+                        y,
+                        Math.Max(20, Width - 16),
+                        18),
+                    palette.Text,
+                    TextFormatFlags.Left |
+                    TextFormatFlags.VerticalCenter |
+                    TextFormatFlags.EndEllipsis);
+            }
+
+            y += 21;
+
+            SystemTelemetrySnapshot snapshot =
+                monitor.GetSnapshot();
+
+            if (settings.ShowCpuUsage ||
+                settings.ShowGpuUsage ||
+                settings.ShowRamUsage ||
+                settings.ShowVramUsage)
+            {
+                string compact =
+                    BuildUsageLine(
+                        settings,
+                        snapshot);
+
+                TextRenderer.DrawText(
+                    e.Graphics,
+                    compact,
+                    Font,
+                    new Rectangle(
+                        8,
+                        y,
+                        Math.Max(20, Width - 16),
+                        18),
+                    palette.Text,
+                    TextFormatFlags.Left |
+                    TextFormatFlags.VerticalCenter |
+                    TextFormatFlags.EndEllipsis);
+
+                y += 21;
+            }
+
+            foreach (FreeSpaceValue drive in snapshot.FreeSpace)
+            {
+                string driveText;
+
+                if (drive.Available)
+                {
+                    driveText =
+                        drive.DrivePath +
+                        "  " +
+                        drive.Value.ToString(
+                            drive.Value >= 100.0
+                                ? "0"
+                                : "0.0",
+                            CultureInfo.CurrentCulture) +
+                        " " +
+                        drive.Unit +
+                        " " +
+                        Localization.T("FreeSuffix");
+                }
+                else
+                {
+                    driveText =
+                        drive.DrivePath +
+                        "  " +
+                        Localization.T("Unavailable");
+                }
+
+                TextRenderer.DrawText(
+                    e.Graphics,
+                    driveText,
+                    Font,
+                    new Rectangle(
+                        8,
+                        y,
+                        Math.Max(20, Width - 16),
+                        18),
+                    drive.Available
+                        ? palette.SecondaryText
+                        : palette.Text,
+                    TextFormatFlags.Left |
+                    TextFormatFlags.VerticalCenter |
+                    TextFormatFlags.EndEllipsis);
+
+                y += 21;
+            }
+        }
+
+        private static string BuildUsageLine(
+            AppSettings settings,
+            SystemTelemetrySnapshot snapshot)
+        {
+            List<string> values =
+                new List<string>();
+
+            if (settings.ShowCpuUsage)
+                values.Add(
+                    "CPU " +
+                    SystemTelemetryFormatter.FormatPercent(
+                        snapshot.CpuPercent));
+
+            if (settings.ShowGpuUsage)
+                values.Add(
+                    "GPU " +
+                    SystemTelemetryFormatter.FormatPercent(
+                        snapshot.GpuPercent));
+
+            if (settings.ShowRamUsage)
+                values.Add(
+                    "RAM " +
+                    SystemTelemetryFormatter.FormatPercent(
+                        snapshot.RamPercent));
+
+            if (settings.ShowVramUsage)
+                values.Add(
+                    "VRAM " +
+                    SystemTelemetryFormatter.FormatPercent(
+                        snapshot.VramPercent));
+
+            return String.Join(
+                "   ",
+                values.ToArray());
         }
     }
 
@@ -4652,6 +6475,7 @@ namespace OffNet
         private const int WS_EX_NOACTIVATE = 0x08000000;
 
         private readonly TrafficMonitor monitor;
+        private readonly SystemTelemetryMonitor systemTelemetryMonitor;
         private readonly TrafficScaleState scaleState = new TrafficScaleState();
         private readonly System.Windows.Forms.Timer positionTimer;
         private AppSettings settings;
@@ -4665,9 +6489,11 @@ namespace OffNet
 
         internal TaskbarTrafficForm(
             TrafficMonitor trafficMonitor,
+            SystemTelemetryMonitor telemetryMonitor,
             AppSettings appSettings)
         {
             monitor = trafficMonitor;
+            systemTelemetryMonitor = telemetryMonitor;
             settings = appSettings.Clone();
 
             FormBorderStyle = FormBorderStyle.None;
@@ -5020,6 +6846,21 @@ namespace OffNet
                     Height - 13,
                     valueRowHeight);
 
+            SystemTelemetrySnapshot systemSnapshot =
+                systemTelemetryMonitor == null
+                    ? null
+                    : systemTelemetryMonitor.GetSnapshot();
+
+            string systemText =
+                SystemTelemetryFormatter.BuildCompactText(
+                    settings,
+                    systemSnapshot);
+
+            int systemLineHeight =
+                String.IsNullOrWhiteSpace(systemText)
+                    ? 0
+                    : 11;
+
             Rectangle graph =
                 new Rectangle(
                     3,
@@ -5028,8 +6869,11 @@ namespace OffNet
                         60,
                         rightEdge - 4),
                     Math.Max(
-                        12,
-                        Height - graphTop - 3));
+                        6,
+                        Height -
+                        graphTop -
+                        3 -
+                        systemLineHeight));
 
             float valueFontSize =
                 Height <= 40
@@ -5236,6 +7080,41 @@ namespace OffNet
                     TextFormatFlags.Top |
                     TextFormatFlags.SingleLine |
                     TextFormatFlags.EndEllipsis);
+
+                if (!String.IsNullOrWhiteSpace(systemText))
+                {
+                    Rectangle systemRect =
+                        new Rectangle(
+                            3,
+                            Math.Max(
+                                graph.Bottom,
+                                Height - systemLineHeight - 1),
+                            Math.Max(
+                                40,
+                                Width - 6),
+                            systemLineHeight);
+
+                    using (Font systemFont =
+                        CreateTaskbarFont(
+                            Math.Max(
+                                6.2f,
+                                valueFontSize - 1.7f)))
+                    {
+                        DrawShadowedText(
+                            e.Graphics,
+                            systemText,
+                            systemFont,
+                            systemRect,
+                            taskbarText,
+                            taskbarShadow,
+                            settings.TaskbarTextShadow,
+                            TextFormatFlags.Left |
+                            TextFormatFlags.VerticalCenter |
+                            TextFormatFlags.SingleLine |
+                            TextFormatFlags.EndEllipsis |
+                            TextFormatFlags.NoPadding);
+                    }
+                }
             }
         }
 
@@ -5596,11 +7475,15 @@ namespace OffNet
         private readonly System.Windows.Forms.Timer statusTimer;
         private readonly System.Windows.Forms.Timer blinkTimer;
         private readonly System.Windows.Forms.Timer trafficTimer;
+        private readonly System.Windows.Forms.Timer systemTelemetryTimer;
         private readonly System.Windows.Forms.Timer fullscreenTimer;
         private readonly TrafficMonitor trafficMonitor;
+        private readonly SystemTelemetryMonitor systemTelemetryMonitor;
         private readonly TrafficGraphControl trafficGraph;
+        private readonly SystemTelemetryControl systemTelemetryControl;
         private readonly TaskbarTrafficForm taskbarTrafficForm;
         private readonly ToolStripControlHost trafficHost;
+        private readonly ToolStripControlHost systemTelemetryHost;
         private readonly ToolStripSeparator trafficSeparator;
 
         private AppSettings settings;
@@ -5627,8 +7510,25 @@ namespace OffNet
                 settings.ShowUploadStream,
                 settings.ShowOfflineActivityStream,
                 settings.ShowDiskActivityStream);
-            trafficGraph = new TrafficGraphControl(trafficMonitor, settings);
-            taskbarTrafficForm = new TaskbarTrafficForm(trafficMonitor, settings);
+
+            systemTelemetryMonitor =
+                new SystemTelemetryMonitor();
+
+            trafficGraph =
+                new TrafficGraphControl(
+                    trafficMonitor,
+                    settings);
+
+            systemTelemetryControl =
+                new SystemTelemetryControl(
+                    systemTelemetryMonitor,
+                    settings);
+
+            taskbarTrafficForm =
+                new TaskbarTrafficForm(
+                    trafficMonitor,
+                    systemTelemetryMonitor,
+                    settings);
 
             trayMenu = new ContextMenuStrip();
             // Explicit AutoClose is important for a tray menu opened manually by
@@ -5642,6 +7542,17 @@ namespace OffNet
             trafficHost.Size = trafficGraph.Size;
             trafficHost.Margin = new Padding(2);
             trayMenu.Items.Add(trafficHost);
+
+            systemTelemetryHost =
+                new ToolStripControlHost(
+                    systemTelemetryControl);
+            systemTelemetryHost.AutoSize = false;
+            systemTelemetryHost.Size =
+                systemTelemetryControl.Size;
+            systemTelemetryHost.Margin =
+                new Padding(2);
+            trayMenu.Items.Add(
+                systemTelemetryHost);
 
             trafficSeparator = new ToolStripSeparator();
             trayMenu.Items.Add(trafficSeparator);
@@ -5717,6 +7628,7 @@ namespace OffNet
                 FullscreenDetector.IsForegroundFullscreen(mainWindow.Handle);
 
             UpdateTrafficOverviewVisibility();
+            UpdateSystemTelemetryVisibility();
             UpdateTaskbarTrafficVisibility();
 
             ApplyLocalization();
@@ -5749,18 +7661,34 @@ namespace OffNet
             trafficTimer.Interval = CalculateTrafficSampleIntervalMilliseconds(settings);
             trafficTimer.Tick += delegate { SampleTraffic(); };
 
+            systemTelemetryTimer =
+                new System.Windows.Forms.Timer();
+            systemTelemetryTimer.Interval = 2000;
+            systemTelemetryTimer.Tick += delegate
+            {
+                SampleSystemTelemetry();
+            };
+
             fullscreenTimer = new System.Windows.Forms.Timer();
             fullscreenTimer.Interval = 1000;
             fullscreenTimer.Tick += delegate { UpdateFullscreenState(); };
             fullscreenTimer.Start();
 
             UpdateTrafficMonitoringState();
+            UpdateSystemTelemetryMonitoringState();
 
             if (!fullscreenActive &&
                 (settings.ShowTrafficOverview ||
                  settings.ShowTaskbarTrafficMeter))
             {
                 SampleTraffic();
+            }
+
+            if (!fullscreenActive &&
+                SystemTelemetryMonitor.HasEnabledTelemetry(
+                    settings))
+            {
+                SampleSystemTelemetry();
             }
         }
 
@@ -5780,6 +7708,8 @@ namespace OffNet
                 trayMenu,
                 settings.ApplicationTheme);
             trafficGraph.UpdateSettings(settings);
+            systemTelemetryControl.UpdateSettings(settings);
+            systemTelemetryHost.Size = systemTelemetryControl.Size;
             taskbarTrafficForm.UpdateSettings(settings);
             UpdateTrayState();
         }
@@ -5822,6 +7752,9 @@ namespace OffNet
 
                     ApplyTrafficSamplingSettings();
                     trafficGraph.UpdateSettings(settings);
+                    systemTelemetryControl.UpdateSettings(settings);
+                    systemTelemetryHost.Size =
+                        systemTelemetryControl.Size;
                     taskbarTrafficForm.UpdateSettings(settings);
 
                     bool trafficIsEnabled =
@@ -5832,8 +7765,10 @@ namespace OffNet
                         trafficMonitor.ResetCounters();
 
                     UpdateTrafficOverviewVisibility();
+                    UpdateSystemTelemetryVisibility();
                     UpdateTaskbarTrafficVisibility();
                     UpdateTrafficMonitoringState();
+                    UpdateSystemTelemetryMonitoringState();
                     RecreateIcons();
                     ApplyLocalization();
                     mainWindow.RefreshDevices();
@@ -5873,7 +7808,10 @@ namespace OffNet
                 !fullscreenActive;
 
             trafficHost.Visible = visible;
-            trafficSeparator.Visible = visible;
+            trafficSeparator.Visible =
+                visible ||
+                (systemTelemetryHost != null &&
+                 systemTelemetryHost.Visible);
 
             if (visible)
             {
@@ -5881,6 +7819,29 @@ namespace OffNet
                 trafficMonitor.SetSamplePoints(settings.TrafficSamplePoints);
                 trafficGraph.UpdateSettings(settings);
             }
+        }
+
+        private void UpdateSystemTelemetryVisibility()
+        {
+            bool visible =
+                settings != null &&
+                SystemTelemetryMonitor.HasEnabledTelemetry(
+                    settings) &&
+                !fullscreenActive;
+
+            systemTelemetryControl.UpdateSettings(
+                settings);
+
+            systemTelemetryHost.Size =
+                systemTelemetryControl.Size;
+
+            systemTelemetryHost.Visible =
+                visible;
+
+            trafficSeparator.Visible =
+                (trafficHost != null &&
+                 trafficHost.Visible) ||
+                visible;
         }
 
         private void UpdateTaskbarTrafficVisibility()
@@ -5926,6 +7887,26 @@ namespace OffNet
             }
         }
 
+        private void UpdateSystemTelemetryMonitoringState()
+        {
+            bool shouldRun =
+                !fullscreenActive &&
+                settings != null &&
+                SystemTelemetryMonitor.HasEnabledTelemetry(
+                    settings);
+
+            if (shouldRun)
+            {
+                if (!systemTelemetryTimer.Enabled)
+                    systemTelemetryTimer.Start();
+            }
+            else
+            {
+                if (systemTelemetryTimer.Enabled)
+                    systemTelemetryTimer.Stop();
+            }
+        }
+
         private void UpdateFullscreenState()
         {
             bool detected =
@@ -5948,8 +7929,12 @@ namespace OffNet
                 if (trafficTimer.Enabled)
                     trafficTimer.Stop();
 
+                if (systemTelemetryTimer.Enabled)
+                    systemTelemetryTimer.Stop();
+
                 taskbarTrafficForm.SetMeterVisible(false);
                 trafficHost.Visible = false;
+                systemTelemetryHost.Visible = false;
                 trafficSeparator.Visible = false;
             }
             else
@@ -5958,13 +7943,21 @@ namespace OffNet
                 // spike. Preserve the graph history but restart byte baselines.
                 trafficMonitor.ResetCounters();
                 UpdateTrafficOverviewVisibility();
+                UpdateSystemTelemetryVisibility();
                 UpdateTaskbarTrafficVisibility();
                 UpdateTrafficMonitoringState();
+                UpdateSystemTelemetryMonitoringState();
 
                 if (settings.ShowTrafficOverview ||
                     settings.ShowTaskbarTrafficMeter)
                 {
                     SampleTraffic();
+                }
+
+                if (SystemTelemetryMonitor.HasEnabledTelemetry(
+                    settings))
+                {
+                    SampleSystemTelemetry();
                 }
             }
         }
@@ -5976,9 +7969,17 @@ namespace OffNet
 
             UpdateTrayState();
             UpdateTrafficOverviewVisibility();
+            UpdateSystemTelemetryVisibility();
 
             if (settings.ShowTrafficOverview)
                 trafficGraph.Invalidate();
+
+            if (SystemTelemetryMonitor.HasEnabledTelemetry(
+                settings))
+            {
+                SampleSystemTelemetry();
+                systemTelemetryControl.Invalidate();
+            }
 
             // Close an already open instance first. AutoClose then handles every
             // click outside the popup exactly like a normal Windows context menu.
@@ -6094,6 +8095,59 @@ namespace OffNet
 
             if (settings.ShowTaskbarTrafficMeter)
                 taskbarTrafficForm.RefreshTraffic();
+        }
+
+        private void SampleSystemTelemetry()
+        {
+            if (fullscreenActive ||
+                settings == null ||
+                !SystemTelemetryMonitor.HasEnabledTelemetry(
+                    settings))
+            {
+                return;
+            }
+
+            List<FreeSpaceWarningInfo> warnings =
+                systemTelemetryMonitor.Sample(
+                    settings);
+
+            if (systemTelemetryHost.Visible)
+                systemTelemetryControl.Invalidate();
+
+            if (settings.ShowTaskbarTrafficMeter)
+                taskbarTrafficForm.RefreshTraffic();
+
+            if (warnings.Count > 0)
+            {
+                List<string> messages =
+                    new List<string>();
+
+                foreach (FreeSpaceWarningInfo warning in warnings)
+                {
+                    messages.Add(
+                        Localization.F(
+                            "LowSpaceMessage",
+                            warning.DrivePath,
+                            warning.FreeValue.ToString(
+                                warning.FreeValue >= 100.0
+                                    ? "0"
+                                    : "0.00",
+                                CultureInfo.CurrentCulture),
+                            warning.Unit,
+                            warning.Threshold.ToString(
+                                warning.Threshold >= 100.0
+                                    ? "0"
+                                    : "0.00",
+                                CultureInfo.CurrentCulture)));
+                }
+
+                ShowBalloon(
+                    Localization.T("LowSpaceTitle"),
+                    String.Join(
+                        "\r\n",
+                        messages.ToArray()),
+                    ToolTipIcon.Warning);
+            }
         }
 
         private void CreateIcons()
@@ -6292,6 +8346,7 @@ namespace OffNet
             statusTimer.Stop();
             blinkTimer.Stop();
             trafficTimer.Stop();
+            systemTelemetryTimer.Stop();
             fullscreenTimer.Stop();
             trayIcon.Visible = false;
             taskbarTrafficForm.SetMeterVisible(false);
@@ -6308,12 +8363,14 @@ namespace OffNet
                     if (statusTimer != null) statusTimer.Dispose();
                     if (blinkTimer != null) blinkTimer.Dispose();
                     if (trafficTimer != null) trafficTimer.Dispose();
+                    if (systemTelemetryTimer != null) systemTelemetryTimer.Dispose();
                     if (fullscreenTimer != null) fullscreenTimer.Dispose();
                     if (trayIcon != null) trayIcon.Dispose();
                     if (trayMenu != null) trayMenu.Dispose();
                     if (mainWindow != null) mainWindow.Dispose();
                     if (taskbarTrafficForm != null) taskbarTrafficForm.Dispose();
                     if (trafficMonitor != null) trafficMonitor.Dispose();
+                    if (systemTelemetryMonitor != null) systemTelemetryMonitor.Dispose();
                     if (activeIcon != null) activeIcon.Dispose();
                     if (disabledIcon != null) disabledIcon.Dispose();
                     if (offlineIconA != null) offlineIconA.Dispose();

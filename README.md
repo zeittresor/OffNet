@@ -288,7 +288,7 @@ Text shadow is disabled by default.
 
 ## Windows executable metadata
 
-OffNet 1.6.2 explicitly embeds Windows version information in the generated executable instead of relying on compiler defaults.
+OffNet 1.7.1 explicitly embeds Windows version information in the generated executable instead of relying on compiler defaults.
 
 The **Details** tab of `OffNet.exe` includes:
 
@@ -322,7 +322,7 @@ This makes low and medium changes occupy more of the graph while still leaving a
 
 ## Selectable telemetry streams
 
-OffNet 1.6.2 adds a fourth statistics stream: **Disk activity**.
+OffNet 1.7.1 adds a fourth statistics stream: **Disk activity**.
 
 The visible streams are individually selectable in **Options**:
 
@@ -397,3 +397,49 @@ The statistics Y-axis can now operate in two modes:
 Example: with a fixed maximum of `120 Mbit/s`, a real measured value of `130 Mbit/s` is still shown numerically as `130 Mbit/s`, but its curve is clipped to the top edge of the graph rather than expanding the scale.
 
 The fixed maximum applies consistently to both the tray-menu statistics graph and the permanent taskbar meter.
+
+
+## Optional system telemetry
+
+OffNet 1.7.1 adds optional current-value system telemetry. Every new metric is **disabled by default** and stores only the latest sample; no additional history buffer is created.
+
+Available metrics:
+
+- CPU usage (%)
+- GPU usage (%)
+- RAM usage (%)
+- dedicated VRAM usage (%)
+- free space for up to three user-selected drives
+
+System telemetry uses its own lightweight 2-second sampling timer instead of the traffic graph's potentially much faster sampling rate.
+
+CPU and RAM are read directly from Windows system APIs. GPU activity uses Windows GPU performance counters. VRAM usage uses the dedicated-GPU-memory performance counter together with Windows' reported dedicated video-memory capacity. If the required Windows GPU counters/capacity information are unavailable, OffNet displays `N/A` rather than reporting a misleading zero.
+
+### Free-space display and warnings
+
+Each of the three free-space slots can independently configure:
+
+- drive
+- display unit: MiB, GiB or TiB
+- optional low-free-space warning
+- warning threshold in the selected unit
+
+A low-space warning is emitted once when free space crosses below the configured threshold. It is re-armed only after free space has recovered above the threshold, preventing repeated notification spam.
+
+Enabled system telemetry is shown in the tray statistics area. When the permanent taskbar throughput meter is enabled, a compact system-status line is also shown there. System telemetry never contributes to the Mbit/s graph Y-axis.
+
+As with traffic monitoring, system telemetry sampling pauses while another application is in true full-screen mode.
+
+
+## 1.7.1 build fix
+
+OffNet 1.7.1 fixes a source-generation typo in 1.7.0 where the
+`DISK_PERFORMANCE` struct declaration appeared twice consecutively.
+
+That typo caused the classic .NET Framework C# compiler to report:
+
+- `CS1514: { expected`
+- `CS1513: } expected`
+- `CS0102: NativeMethods already contains a definition for DISK_PERFORMANCE`
+
+No telemetry feature was intentionally changed by this fix.
