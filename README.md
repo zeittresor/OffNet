@@ -2,6 +2,8 @@
 
 OffNet is a lightweight Windows 10/11 tray application for enabling and disabling network devices directly at the Windows **PnP/driver level**.
 
+<img width="427" height="53" alt="grafik" src="https://github.com/user-attachments/assets/fdc8b9c2-232a-4787-b7ba-c4c2b0bbbc76" />
+
 Project page: **https://github.com/zeittresor/OffNet**
 
 ## Features
