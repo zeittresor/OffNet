@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.7.2
+
+- Updated fresh-install / Restore-defaults values to match the supplied screenshots.
+- Default application theme: **Ocean**; statistics theme: **Hellfire**.
+- Traffic tray overview and permanent taskbar meter are enabled by default.
+- Default taskbar font: **Tahoma**; text shadow enabled; shadow color **#400040**; width **370 px**.
+- Default history: **1 minute**, **96 measurement points**, fixed **120 Mbit/s** scale, dynamic refresh value **1 second**.
+- Download and Upload affect the scale by default; Offline network activity and Disk activity do not.
+- Default disk activity color changed to **#006C00**.
+- Added configurable **System telemetry text color**.
+- CPU/GPU/RAM/VRAM are centered and distributed evenly across the available statistics width.
+- Permanent taskbar system telemetry items are distributed symmetrically instead of being left-aligned.
+- Free-space warning checkboxes remain readable/configurable even when the free-space slot is disabled.
+
 ## 1.7.1
 
 - Fixed the 1.7.0 build failure caused by a duplicated `internal struct DISK_PERFORMANCE` declaration.

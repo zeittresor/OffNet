@@ -288,7 +288,7 @@ Text shadow is disabled by default.
 
 ## Windows executable metadata
 
-OffNet 1.7.1 explicitly embeds Windows version information in the generated executable instead of relying on compiler defaults.
+OffNet 1.7.2 explicitly embeds Windows version information in the generated executable instead of relying on compiler defaults.
 
 The **Details** tab of `OffNet.exe` includes:
 
@@ -322,7 +322,7 @@ This makes low and medium changes occupy more of the graph while still leaving a
 
 ## Selectable telemetry streams
 
-OffNet 1.7.1 adds a fourth statistics stream: **Disk activity**.
+OffNet 1.7.2 adds a fourth statistics stream: **Disk activity**.
 
 The visible streams are individually selectable in **Options**:
 
@@ -401,7 +401,7 @@ The fixed maximum applies consistently to both the tray-menu statistics graph an
 
 ## Optional system telemetry
 
-OffNet 1.7.1 adds optional current-value system telemetry. Every new metric is **disabled by default** and stores only the latest sample; no additional history buffer is created.
+OffNet 1.7.2 adds optional current-value system telemetry. Every new metric is **disabled by default** and stores only the latest sample; no additional history buffer is created.
 
 Available metrics:
 
@@ -443,3 +443,12 @@ That typo caused the classic .NET Framework C# compiler to report:
 - `CS0102: NativeMethods already contains a definition for DISK_PERFORMANCE`
 
 No telemetry feature was intentionally changed by this fix.
+
+
+## 1.7.2 requested defaults and telemetry presentation
+
+Fresh configurations and **Restore defaults** now use the requested Ocean/Hellfire profile: both traffic views enabled, Tahoma, taskbar shadow `#400040`, 370 px width, 1 minute / 96 points, fixed 120 Mbit/s scale, 1-second dynamic refresh value, Download/Upload scale influence enabled, Offline/Disk scale influence disabled, and disk activity color `#006C00`.
+
+A new **System telemetry text color** option controls CPU/GPU/RAM/VRAM and free-space live values. System telemetry is centered and distributed evenly across the taskbar statistics width. In the tray popup, CPU/GPU/RAM/VRAM are centered in equal cells while free-space values remain on separate lines.
+
+Free-space warning checkboxes remain readable and configurable even when a free-space display slot is disabled; warning evaluation still remains inactive until the slot itself is enabled.

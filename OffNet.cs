@@ -1,5 +1,5 @@
 ﻿/*
- * OffNet 1.7.1
+ * OffNet 1.7.2
  * Lightweight Windows 10/11 network-device tray controller.
  *
  * Project: https://github.com/zeittresor/OffNet
@@ -31,7 +31,7 @@ namespace OffNet
     internal static class Program
     {
         internal const string AppName = "OffNet";
-        internal const string Version = "1.7.1";
+        internal const string Version = "1.7.2";
         internal const string ProjectUrl = "https://github.com/zeittresor/OffNet";
 
         [STAThread]
@@ -93,20 +93,20 @@ namespace OffNet
         internal int DisabledColorArgb = Color.Red.ToArgb();
         internal int OfflineColorArgb = Color.Gold.ToArgb();
 
-        // Optional tray traffic overview. Disabled by default to keep the tray menu slim.
-        internal bool ShowTrafficOverview = false;
-        internal bool ShowTaskbarTrafficMeter = false;
-        internal string TaskbarMeterFontName = "Segoe UI Semibold";
-        internal bool TaskbarTextShadow = false;
-        internal int TaskbarShadowColorArgb = Color.Black.ToArgb();
-        internal int TaskbarMeterWidth = 420;
+        // Tray traffic overview and permanent taskbar meter are enabled by default in the requested profile.
+        internal bool ShowTrafficOverview = true;
+        internal bool ShowTaskbarTrafficMeter = true;
+        internal string TaskbarMeterFontName = "Tahoma";
+        internal bool TaskbarTextShadow = true;
+        internal int TaskbarShadowColorArgb = Color.FromArgb(64, 0, 64).ToArgb();
+        internal int TaskbarMeterWidth = 370;
         internal int TrafficHistorySeconds = 60;
-        internal int TrafficSamplePoints = 75;
-        internal int TrafficScaleRefreshSeconds = 5;
-        internal bool DynamicTrafficScale = true;
+        internal int TrafficSamplePoints = 96;
+        internal int TrafficScaleRefreshSeconds = 1;
+        internal bool DynamicTrafficScale = false;
         internal double FixedTrafficScaleMbps = 120.0;
-        internal string StatisticsTheme = "Dark";
-        internal string ApplicationTheme = "Muffin";
+        internal string StatisticsTheme = "Hellfire";
+        internal string ApplicationTheme = "Ocean";
         internal bool ConfirmDeviceStateChanges = true;
 
         // Optional live system telemetry. All of these are disabled by default.
@@ -114,6 +114,8 @@ namespace OffNet
         internal bool ShowGpuUsage = false;
         internal bool ShowRamUsage = false;
         internal bool ShowVramUsage = false;
+        internal int SystemTelemetryTextColorArgb =
+            Color.FromArgb(229, 247, 250).ToArgb();
 
         // Up to three free-space readouts. Paths are drive roots such as C:\.
         internal bool[] FreeSpaceDriveEnabled = new bool[3] { false, false, false };
@@ -133,13 +135,13 @@ namespace OffNet
         // cannot flatten the primarily network-oriented graph.
         internal bool ScaleDownloadStream = true;
         internal bool ScaleUploadStream = true;
-        internal bool ScaleOfflineActivityStream = true;
+        internal bool ScaleOfflineActivityStream = false;
         internal bool ScaleDiskActivityStream = false;
 
         internal int DownloadColorArgb = Color.DodgerBlue.ToArgb();
         internal int UploadColorArgb = Color.DarkOrange.ToArgb();
         internal int OfflineActivityColorArgb = Color.MediumPurple.ToArgb();
-        internal int DiskActivityColorArgb = Color.DeepPink.ToArgb();
+        internal int DiskActivityColorArgb = Color.FromArgb(0, 108, 0).ToArgb();
 
         internal AppSettings Clone()
         {
@@ -166,6 +168,8 @@ namespace OffNet
             copy.ShowGpuUsage = ShowGpuUsage;
             copy.ShowRamUsage = ShowRamUsage;
             copy.ShowVramUsage = ShowVramUsage;
+            copy.SystemTelemetryTextColorArgb =
+                SystemTelemetryTextColorArgb;
             for (int i = 0; i < 3; i++)
             {
                 copy.FreeSpaceDriveEnabled[i] = FreeSpaceDriveEnabled[i];
@@ -306,6 +310,7 @@ namespace OffNet
                 {"ShowGpuUsage", "Show GPU usage (%)"},
                 {"ShowRamUsage", "Show RAM usage (%)"},
                 {"ShowVramUsage", "Show VRAM usage (%)"},
+                {"SystemTelemetryTextColor", "System telemetry text color"},
                 {"FreeSpaceSlot", "Free space {0}"},
                 {"Drive", "Drive"},
                 {"Unit", "Unit"},
@@ -437,6 +442,7 @@ namespace OffNet
                 {"ShowGpuUsage", "GPU-Auslastung anzeigen (%)"},
                 {"ShowRamUsage", "RAM-Auslastung anzeigen (%)"},
                 {"ShowVramUsage", "VRAM-Auslastung anzeigen (%)"},
+                {"SystemTelemetryTextColor", "Textfarbe der System-Telemetrie"},
                 {"FreeSpaceSlot", "Freier Speicher {0}"},
                 {"Drive", "Datenträger"},
                 {"Unit", "Einheit"},
@@ -568,6 +574,7 @@ namespace OffNet
                 {"ShowGpuUsage", "Afficher l’utilisation GPU (%)"},
                 {"ShowRamUsage", "Afficher l’utilisation RAM (%)"},
                 {"ShowVramUsage", "Afficher l’utilisation VRAM (%)"},
+                {"SystemTelemetryTextColor", "Couleur du texte de télémétrie système"},
                 {"FreeSpaceSlot", "Espace libre {0}"},
                 {"Drive", "Lecteur"},
                 {"Unit", "Unité"},
@@ -843,6 +850,7 @@ namespace OffNet
                     else if (key == "show_gpu_usage" && Boolean.TryParse(value, out boolValue)) settings.ShowGpuUsage = boolValue;
                     else if (key == "show_ram_usage" && Boolean.TryParse(value, out boolValue)) settings.ShowRamUsage = boolValue;
                     else if (key == "show_vram_usage" && Boolean.TryParse(value, out boolValue)) settings.ShowVramUsage = boolValue;
+                    else if (key == "system_telemetry_text_color" && Int32.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out colorValue)) settings.SystemTelemetryTextColorArgb = colorValue;
                     else if (TryLoadFreeSpaceSetting(settings, key, value)) { }
                     else if (key == "statistics_theme" && !String.IsNullOrWhiteSpace(value)) settings.StatisticsTheme = value;
                     else if (key == "application_theme" && !String.IsNullOrWhiteSpace(value)) settings.ApplicationTheme = value;
@@ -879,7 +887,7 @@ namespace OffNet
             lines.Add("offline_color=" + settings.OfflineColorArgb.ToString(CultureInfo.InvariantCulture));
             lines.Add("show_traffic_overview=" + (settings.ShowTrafficOverview ? "true" : "false"));
             lines.Add("show_taskbar_traffic_meter=" + (settings.ShowTaskbarTrafficMeter ? "true" : "false"));
-            lines.Add("taskbar_meter_font=" + (String.IsNullOrWhiteSpace(settings.TaskbarMeterFontName) ? "Segoe UI Semibold" : settings.TaskbarMeterFontName));
+            lines.Add("taskbar_meter_font=" + (String.IsNullOrWhiteSpace(settings.TaskbarMeterFontName) ? "Tahoma" : settings.TaskbarMeterFontName));
             lines.Add("taskbar_text_shadow=" + (settings.TaskbarTextShadow ? "true" : "false"));
             lines.Add("taskbar_shadow_color=" + settings.TaskbarShadowColorArgb.ToString(CultureInfo.InvariantCulture));
             lines.Add("taskbar_meter_width=" + settings.TaskbarMeterWidth.ToString(CultureInfo.InvariantCulture));
@@ -893,6 +901,7 @@ namespace OffNet
             lines.Add("show_gpu_usage=" + (settings.ShowGpuUsage ? "true" : "false"));
             lines.Add("show_ram_usage=" + (settings.ShowRamUsage ? "true" : "false"));
             lines.Add("show_vram_usage=" + (settings.ShowVramUsage ? "true" : "false"));
+            lines.Add("system_telemetry_text_color=" + settings.SystemTelemetryTextColorArgb.ToString(CultureInfo.InvariantCulture));
             for (int i = 0; i < 3; i++)
             {
                 string prefix =
@@ -906,8 +915,8 @@ namespace OffNet
                 lines.Add(prefix + "warning_enabled=" + (settings.FreeSpaceWarningEnabled[i] ? "true" : "false"));
                 lines.Add(prefix + "warning_below=" + settings.FreeSpaceWarningBelow[i].ToString("0.###", CultureInfo.InvariantCulture));
             }
-            lines.Add("statistics_theme=" + (String.IsNullOrWhiteSpace(settings.StatisticsTheme) ? "Dark" : settings.StatisticsTheme));
-            lines.Add("application_theme=" + (String.IsNullOrWhiteSpace(settings.ApplicationTheme) ? "Muffin" : settings.ApplicationTheme));
+            lines.Add("statistics_theme=" + (String.IsNullOrWhiteSpace(settings.StatisticsTheme) ? "Hellfire" : settings.StatisticsTheme));
+            lines.Add("application_theme=" + (String.IsNullOrWhiteSpace(settings.ApplicationTheme) ? "Ocean" : settings.ApplicationTheme));
             lines.Add("show_download_stream=" + (settings.ShowDownloadStream ? "true" : "false"));
             lines.Add("show_upload_stream=" + (settings.ShowUploadStream ? "true" : "false"));
             lines.Add("show_offline_activity_stream=" + (settings.ShowOfflineActivityStream ? "true" : "false"));
@@ -2373,6 +2382,8 @@ namespace OffNet
         private readonly CheckBox gpuUsageCheckBox;
         private readonly CheckBox ramUsageCheckBox;
         private readonly CheckBox vramUsageCheckBox;
+        private readonly Label systemTelemetryTextColorLabel;
+        private readonly Button systemTelemetryTextColorButton;
         private readonly CheckBox[] freeSpaceEnabledCheckBoxes = new CheckBox[3];
         private readonly ComboBox[] freeSpaceDriveBoxes = new ComboBox[3];
         private readonly ComboBox[] freeSpaceUnitBoxes = new ComboBox[3];
@@ -2396,6 +2407,7 @@ namespace OffNet
         private Color offlineActivityColor;
         private Color diskActivityColor;
         private Color taskbarShadowColor;
+        private Color systemTelemetryTextColor;
         private bool applyingLanguage;
 
         internal AppSettings ResultSettings { get; private set; }
@@ -2413,6 +2425,8 @@ namespace OffNet
             offlineActivityColor = Color.FromArgb(current.OfflineActivityColorArgb);
             diskActivityColor = Color.FromArgb(current.DiskActivityColorArgb);
             taskbarShadowColor = Color.FromArgb(current.TaskbarShadowColorArgb);
+            systemTelemetryTextColor =
+                Color.FromArgb(current.SystemTelemetryTextColorArgb);
 
             ResultStartWithWindows = startWithWindows;
 
@@ -2427,7 +2441,7 @@ namespace OffNet
             Height = 920;
             MinimumSize = new Size(660, 560);
             AutoScroll = true;
-            AutoScrollMinSize = new Size(660, 1705);
+            AutoScrollMinSize = new Size(660, 1755);
             Font = new Font("Segoe UI", 9.0f);
 
             languageLabel = new Label();
@@ -2464,10 +2478,10 @@ namespace OffNet
             });
             applicationThemeBox.SelectedItem =
                 String.IsNullOrWhiteSpace(current.ApplicationTheme)
-                    ? "Muffin"
+                    ? "Ocean"
                     : current.ApplicationTheme;
             if (applicationThemeBox.SelectedIndex < 0)
-                applicationThemeBox.SelectedItem = "Muffin";
+                applicationThemeBox.SelectedItem = "Ocean";
             Controls.Add(applicationThemeBox);
 
             colorsGroup = new GroupBox();
@@ -2745,10 +2759,10 @@ namespace OffNet
             });
             statisticsThemeBox.SelectedItem =
                 String.IsNullOrWhiteSpace(current.StatisticsTheme)
-                    ? "Dark"
+                    ? "Hellfire"
                     : current.StatisticsTheme;
             if (statisticsThemeBox.SelectedIndex < 0)
-                statisticsThemeBox.SelectedItem = "Dark";
+                statisticsThemeBox.SelectedItem = "Hellfire";
             trafficGroup.Controls.Add(statisticsThemeBox);
 
             downloadStreamCheckBox =
@@ -2800,7 +2814,7 @@ namespace OffNet
 
             systemTelemetryGroup = new GroupBox();
             systemTelemetryGroup.Location = new Point(16, 1127);
-            systemTelemetryGroup.Size = new Size(628, 420);
+            systemTelemetryGroup.Size = new Size(628, 465);
             Controls.Add(systemTelemetryGroup);
 
             cpuUsageCheckBox = new CheckBox();
@@ -2831,10 +2845,27 @@ namespace OffNet
             vramUsageCheckBox.Checked = current.ShowVramUsage;
             systemTelemetryGroup.Controls.Add(vramUsageCheckBox);
 
+            systemTelemetryTextColorLabel = new Label();
+            systemTelemetryTextColorLabel.AutoSize = false;
+            systemTelemetryTextColorLabel.Location = new Point(16, 92);
+            systemTelemetryTextColorLabel.Size = new Size(350, 24);
+            systemTelemetryGroup.Controls.Add(systemTelemetryTextColorLabel);
+
+            systemTelemetryTextColorButton = new Button();
+            systemTelemetryTextColorButton.Location = new Point(390, 88);
+            systemTelemetryTextColorButton.Size = new Size(210, 30);
+            systemTelemetryTextColorButton.Click += delegate
+            {
+                systemTelemetryTextColor =
+                    PickColor(systemTelemetryTextColor);
+                UpdateColorButtons();
+            };
+            systemTelemetryGroup.Controls.Add(systemTelemetryTextColorButton);
+
             for (int i = 0; i < 3; i++)
             {
                 int slot = i;
-                int y = 104 + (i * 78);
+                int y = 146 + (i * 78);
 
                 freeSpaceEnabledCheckBoxes[i] = new CheckBox();
                 freeSpaceEnabledCheckBoxes[i].AutoSize = false;
@@ -2895,8 +2926,8 @@ namespace OffNet
 
             systemTelemetryHintLabel = new Label();
             systemTelemetryHintLabel.AutoSize = false;
-            systemTelemetryHintLabel.Location = new Point(16, 346);
-            systemTelemetryHintLabel.Size = new Size(592, 62);
+            systemTelemetryHintLabel.Location = new Point(16, 388);
+            systemTelemetryHintLabel.Size = new Size(592, 64);
             systemTelemetryGroup.Controls.Add(systemTelemetryHintLabel);
 
             FillDriveChoices(current);
@@ -2904,20 +2935,20 @@ namespace OffNet
 
             confirmDeviceChangesCheckBox = new CheckBox();
             confirmDeviceChangesCheckBox.AutoSize = false;
-            confirmDeviceChangesCheckBox.Location = new Point(18, 1560);
+            confirmDeviceChangesCheckBox.Location = new Point(18, 1605);
             confirmDeviceChangesCheckBox.Size = new Size(620, 34);
             confirmDeviceChangesCheckBox.Checked = current.ConfirmDeviceStateChanges;
             Controls.Add(confirmDeviceChangesCheckBox);
 
             startupCheckBox = new CheckBox();
             startupCheckBox.AutoSize = false;
-            startupCheckBox.Location = new Point(18, 1598);
+            startupCheckBox.Location = new Point(18, 1643);
             startupCheckBox.Size = new Size(620, 34);
             startupCheckBox.Checked = startWithWindows;
             Controls.Add(startupCheckBox);
 
             defaultsButton = new Button();
-            defaultsButton.Location = new Point(16, 1642);
+            defaultsButton.Location = new Point(16, 1687);
             defaultsButton.Size = new Size(165, 32);
             defaultsButton.Click += delegate
             {
@@ -2928,7 +2959,7 @@ namespace OffNet
                 downloadColor = Color.DodgerBlue;
                 uploadColor = Color.DarkOrange;
                 offlineActivityColor = Color.MediumPurple;
-                diskActivityColor = Color.DeepPink;
+                diskActivityColor = Color.FromArgb(0, 108, 0);
 
                 downloadStreamCheckBox.Checked = true;
                 uploadStreamCheckBox.Checked = true;
@@ -2936,22 +2967,23 @@ namespace OffNet
                 diskActivityStreamCheckBox.Checked = true;
                 scaleDownloadCheckBox.Checked = true;
                 scaleUploadCheckBox.Checked = true;
-                scaleOfflineActivityCheckBox.Checked = true;
+                scaleOfflineActivityCheckBox.Checked = false;
                 scaleDiskActivityCheckBox.Checked = false;
 
-                taskbarShadowColor = Color.Black;
-                taskbarMeterWidthSlider.Value = 420;
+                taskbarShadowColor = Color.FromArgb(64, 0, 64);
+                systemTelemetryTextColor = Color.FromArgb(229, 247, 250);
+                taskbarMeterWidthSlider.Value = 370;
                 trafficHistorySlider.Value = 6;
-                trafficSamplePointsSlider.Value = 75;
-                trafficScaleRefreshSlider.Value = 5;
-                dynamicTrafficScaleCheckBox.Checked = true;
+                trafficSamplePointsSlider.Value = 96;
+                trafficScaleRefreshSlider.Value = 1;
+                dynamicTrafficScaleCheckBox.Checked = false;
                 fixedTrafficScaleValue.Value = 120.00M;
-                statisticsThemeBox.SelectedItem = "Dark";
-                applicationThemeBox.SelectedItem = "Muffin";
+                statisticsThemeBox.SelectedItem = "Hellfire";
+                applicationThemeBox.SelectedItem = "Ocean";
                 confirmDeviceChangesCheckBox.Checked = true;
-                taskbarTextShadowCheckBox.Checked = false;
-                trafficOverviewCheckBox.Checked = false;
-                taskbarTrafficCheckBox.Checked = false;
+                taskbarTextShadowCheckBox.Checked = true;
+                trafficOverviewCheckBox.Checked = true;
+                taskbarTrafficCheckBox.Checked = true;
                 cpuUsageCheckBox.Checked = false;
                 gpuUsageCheckBox.Checked = false;
                 ramUsageCheckBox.Checked = false;
@@ -2966,7 +2998,7 @@ namespace OffNet
                     if (freeSpaceDriveBoxes[i].Items.Count > 0)
                         freeSpaceDriveBoxes[i].SelectedIndex = 0;
                 }
-                SelectTaskbarFont("Segoe UI Semibold");
+                SelectTaskbarFont("Tahoma");
 
                 UpdateColorButtons();
                 UpdateShadowControls();
@@ -2976,13 +3008,13 @@ namespace OffNet
             Controls.Add(defaultsButton);
 
             projectButton = new Button();
-            projectButton.Location = new Point(190, 1642);
+            projectButton.Location = new Point(190, 1687);
             projectButton.Size = new Size(190, 32);
             projectButton.Click += delegate { ShellHelper.OpenProjectPage(); };
             Controls.Add(projectButton);
 
             okButton = new Button();
-            okButton.Location = new Point(454, 1642);
+            okButton.Location = new Point(454, 1687);
             okButton.Size = new Size(90, 32);
             okButton.Click += delegate
             {
@@ -2995,7 +3027,7 @@ namespace OffNet
             Controls.Add(okButton);
 
             cancelButton = new Button();
-            cancelButton.Location = new Point(554, 1642);
+            cancelButton.Location = new Point(554, 1687);
             cancelButton.Size = new Size(90, 32);
             cancelButton.DialogResult = DialogResult.Cancel;
             Controls.Add(cancelButton);
@@ -3360,9 +3392,12 @@ namespace OffNet
 
                 freeSpaceDriveBoxes[i].Enabled = enabled;
                 freeSpaceUnitBoxes[i].Enabled = enabled;
-                freeSpaceWarningCheckBoxes[i].Enabled = enabled;
+
+                // Keep warning configuration readable and editable even when
+                // the display slot itself is disabled. Sampling/warnings remain
+                // inactive until the Free space slot is enabled.
+                freeSpaceWarningCheckBoxes[i].Enabled = true;
                 freeSpaceWarningValues[i].Enabled =
-                    enabled &&
                     freeSpaceWarningCheckBoxes[i].Checked;
             }
         }
@@ -3403,6 +3438,9 @@ namespace OffNet
             SetColorButton(offlineActivityButton, offlineActivityColor);
             SetColorButton(diskActivityButton, diskActivityColor);
             SetColorButton(taskbarShadowColorButton, taskbarShadowColor);
+            SetColorButton(
+                systemTelemetryTextColorButton,
+                systemTelemetryTextColor);
             UpdateShadowControls();
         }
 
@@ -3461,6 +3499,8 @@ namespace OffNet
             gpuUsageCheckBox.Text = Localization.T("ShowGpuUsage");
             ramUsageCheckBox.Text = Localization.T("ShowRamUsage");
             vramUsageCheckBox.Text = Localization.T("ShowVramUsage");
+            systemTelemetryTextColorLabel.Text =
+                Localization.T("SystemTelemetryTextColor");
             for (int i = 0; i < 3; i++)
             {
                 freeSpaceEnabledCheckBoxes[i].Text =
@@ -3528,6 +3568,8 @@ namespace OffNet
             ResultSettings.ShowGpuUsage = gpuUsageCheckBox.Checked;
             ResultSettings.ShowRamUsage = ramUsageCheckBox.Checked;
             ResultSettings.ShowVramUsage = vramUsageCheckBox.Checked;
+            ResultSettings.SystemTelemetryTextColorArgb =
+                systemTelemetryTextColor.ToArgb();
 
             for (int i = 0; i < 3; i++)
             {
@@ -4908,47 +4950,30 @@ namespace OffNet
 
     internal static class SystemTelemetryFormatter
     {
-        internal static string BuildCompactText(
+        internal static List<string> BuildCompactItems(
             AppSettings settings,
             SystemTelemetrySnapshot snapshot)
         {
-            if (settings == null ||
-                snapshot == null)
-            {
-                return String.Empty;
-            }
+            List<string> parts = new List<string>();
 
-            List<string> parts =
-                new List<string>();
+            if (settings == null || snapshot == null)
+                return parts;
 
             if (settings.ShowCpuUsage)
-                parts.Add(
-                    "CPU " +
-                    FormatPercent(snapshot.CpuPercent));
-
+                parts.Add("CPU " + FormatPercent(snapshot.CpuPercent));
             if (settings.ShowGpuUsage)
-                parts.Add(
-                    "GPU " +
-                    FormatPercent(snapshot.GpuPercent));
-
+                parts.Add("GPU " + FormatPercent(snapshot.GpuPercent));
             if (settings.ShowRamUsage)
-                parts.Add(
-                    "RAM " +
-                    FormatPercent(snapshot.RamPercent));
-
+                parts.Add("RAM " + FormatPercent(snapshot.RamPercent));
             if (settings.ShowVramUsage)
-                parts.Add(
-                    "VRAM " +
-                    FormatPercent(snapshot.VramPercent));
+                parts.Add("VRAM " + FormatPercent(snapshot.VramPercent));
 
             foreach (FreeSpaceValue drive in snapshot.FreeSpace)
             {
                 string label =
                     String.IsNullOrWhiteSpace(drive.DrivePath)
                         ? "?"
-                        : drive.DrivePath.TrimEnd(
-                            '\\',
-                            '/');
+                        : drive.DrivePath.TrimEnd('\\', '/');
 
                 if (drive.Available)
                 {
@@ -4956,24 +4981,26 @@ namespace OffNet
                         label +
                         " " +
                         drive.Value.ToString(
-                            drive.Value >= 100.0
-                                ? "0"
-                                : "0.0",
+                            drive.Value >= 100.0 ? "0" : "0.0",
                             CultureInfo.CurrentCulture) +
                         drive.Unit);
                 }
                 else
                 {
-                    parts.Add(
-                        label +
-                        " " +
-                        Localization.T("Unavailable"));
+                    parts.Add(label + " " + Localization.T("Unavailable"));
                 }
             }
 
+            return parts;
+        }
+
+        internal static string BuildCompactText(
+            AppSettings settings,
+            SystemTelemetrySnapshot snapshot)
+        {
             return String.Join(
                 "   ",
-                parts.ToArray());
+                BuildCompactItems(settings, snapshot).ToArray());
         }
 
         internal static string FormatPercent(
@@ -5099,24 +5126,20 @@ namespace OffNet
                 settings.ShowRamUsage ||
                 settings.ShowVramUsage)
             {
-                string compact =
-                    BuildUsageLine(
-                        settings,
-                        snapshot);
+                List<string> usageItems =
+                    BuildUsageItems(settings, snapshot);
 
-                TextRenderer.DrawText(
+                DrawCenteredItems(
                     e.Graphics,
-                    compact,
+                    usageItems,
                     Font,
                     new Rectangle(
                         8,
                         y,
                         Math.Max(20, Width - 16),
                         18),
-                    palette.Text,
-                    TextFormatFlags.Left |
-                    TextFormatFlags.VerticalCenter |
-                    TextFormatFlags.EndEllipsis);
+                    Color.FromArgb(
+                        settings.SystemTelemetryTextColorArgb));
 
                 y += 21;
             }
@@ -5157,9 +5180,8 @@ namespace OffNet
                         y,
                         Math.Max(20, Width - 16),
                         18),
-                    drive.Available
-                        ? palette.SecondaryText
-                        : palette.Text,
+                    Color.FromArgb(
+                        settings.SystemTelemetryTextColorArgb),
                     TextFormatFlags.Left |
                     TextFormatFlags.VerticalCenter |
                     TextFormatFlags.EndEllipsis);
@@ -5168,40 +5190,56 @@ namespace OffNet
             }
         }
 
-        private static string BuildUsageLine(
+        private static List<string> BuildUsageItems(
             AppSettings settings,
             SystemTelemetrySnapshot snapshot)
         {
-            List<string> values =
-                new List<string>();
+            List<string> values = new List<string>();
 
             if (settings.ShowCpuUsage)
-                values.Add(
-                    "CPU " +
-                    SystemTelemetryFormatter.FormatPercent(
-                        snapshot.CpuPercent));
-
+                values.Add("CPU " + SystemTelemetryFormatter.FormatPercent(snapshot.CpuPercent));
             if (settings.ShowGpuUsage)
-                values.Add(
-                    "GPU " +
-                    SystemTelemetryFormatter.FormatPercent(
-                        snapshot.GpuPercent));
-
+                values.Add("GPU " + SystemTelemetryFormatter.FormatPercent(snapshot.GpuPercent));
             if (settings.ShowRamUsage)
-                values.Add(
-                    "RAM " +
-                    SystemTelemetryFormatter.FormatPercent(
-                        snapshot.RamPercent));
-
+                values.Add("RAM " + SystemTelemetryFormatter.FormatPercent(snapshot.RamPercent));
             if (settings.ShowVramUsage)
-                values.Add(
-                    "VRAM " +
-                    SystemTelemetryFormatter.FormatPercent(
-                        snapshot.VramPercent));
+                values.Add("VRAM " + SystemTelemetryFormatter.FormatPercent(snapshot.VramPercent));
 
-            return String.Join(
-                "   ",
-                values.ToArray());
+            return values;
+        }
+
+        private static void DrawCenteredItems(
+            Graphics graphics,
+            List<string> items,
+            Font font,
+            Rectangle bounds,
+            Color color)
+        {
+            if (items == null || items.Count == 0)
+                return;
+
+            for (int i = 0; i < items.Count; i++)
+            {
+                int left = bounds.Left + (bounds.Width * i) / items.Count;
+                int right = bounds.Left + (bounds.Width * (i + 1)) / items.Count;
+                Rectangle cell = new Rectangle(
+                    left,
+                    bounds.Top,
+                    Math.Max(1, right - left),
+                    bounds.Height);
+
+                TextRenderer.DrawText(
+                    graphics,
+                    items[i],
+                    font,
+                    cell,
+                    color,
+                    TextFormatFlags.HorizontalCenter |
+                    TextFormatFlags.VerticalCenter |
+                    TextFormatFlags.SingleLine |
+                    TextFormatFlags.EndEllipsis |
+                    TextFormatFlags.NoPadding);
+            }
         }
     }
 
@@ -6851,13 +6889,13 @@ namespace OffNet
                     ? null
                     : systemTelemetryMonitor.GetSnapshot();
 
-            string systemText =
-                SystemTelemetryFormatter.BuildCompactText(
+            List<string> systemItems =
+                SystemTelemetryFormatter.BuildCompactItems(
                     settings,
                     systemSnapshot);
 
             int systemLineHeight =
-                String.IsNullOrWhiteSpace(systemText)
+                systemItems.Count == 0
                     ? 0
                     : 11;
 
@@ -7081,7 +7119,7 @@ namespace OffNet
                     TextFormatFlags.SingleLine |
                     TextFormatFlags.EndEllipsis);
 
-                if (!String.IsNullOrWhiteSpace(systemText))
+                if (systemItems.Count > 0)
                 {
                     Rectangle systemRect =
                         new Rectangle(
@@ -7089,32 +7127,66 @@ namespace OffNet
                             Math.Max(
                                 graph.Bottom,
                                 Height - systemLineHeight - 1),
-                            Math.Max(
-                                40,
-                                Width - 6),
+                            Math.Max(40, Width - 6),
                             systemLineHeight);
 
+                    float systemFontSize =
+                        systemItems.Count <= 4
+                            ? Math.Max(6.2f, valueFontSize - 1.7f)
+                            : Math.Max(5.4f, valueFontSize - 2.3f);
+
                     using (Font systemFont =
-                        CreateTaskbarFont(
-                            Math.Max(
-                                6.2f,
-                                valueFontSize - 1.7f)))
+                        CreateTaskbarFont(systemFontSize))
                     {
-                        DrawShadowedText(
+                        DrawSystemTelemetryItems(
                             e.Graphics,
-                            systemText,
+                            systemItems,
                             systemFont,
                             systemRect,
-                            taskbarText,
+                            Color.FromArgb(
+                                settings.SystemTelemetryTextColorArgb),
                             taskbarShadow,
-                            settings.TaskbarTextShadow,
-                            TextFormatFlags.Left |
-                            TextFormatFlags.VerticalCenter |
-                            TextFormatFlags.SingleLine |
-                            TextFormatFlags.EndEllipsis |
-                            TextFormatFlags.NoPadding);
+                            settings.TaskbarTextShadow);
                     }
                 }
+            }
+        }
+
+        private static void DrawSystemTelemetryItems(
+            Graphics graphics,
+            List<string> items,
+            Font font,
+            Rectangle bounds,
+            Color textColor,
+            Color shadowColor,
+            bool drawShadow)
+        {
+            if (items == null || items.Count == 0)
+                return;
+
+            for (int i = 0; i < items.Count; i++)
+            {
+                int left = bounds.Left + (bounds.Width * i) / items.Count;
+                int right = bounds.Left + (bounds.Width * (i + 1)) / items.Count;
+                Rectangle cell = new Rectangle(
+                    left,
+                    bounds.Top,
+                    Math.Max(1, right - left),
+                    bounds.Height);
+
+                DrawShadowedText(
+                    graphics,
+                    items[i],
+                    font,
+                    cell,
+                    textColor,
+                    shadowColor,
+                    drawShadow,
+                    TextFormatFlags.HorizontalCenter |
+                    TextFormatFlags.VerticalCenter |
+                    TextFormatFlags.SingleLine |
+                    TextFormatFlags.EndEllipsis |
+                    TextFormatFlags.NoPadding);
             }
         }
 

@@ -2,10 +2,10 @@
 setlocal EnableExtensions
 cd /d "%~dp0"
 
-title OffNet 1.7.1 - Build
+title OffNet 1.7.2 - Build
 
 echo ============================================================
-echo   OffNet 1.7.1
+echo   OffNet 1.7.2
 echo   C# / WinForms - Windows 10/11 Build
 echo   https://github.com/zeittresor/OffNet
 echo ============================================================
