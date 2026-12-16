@@ -1,41 +1,8 @@
 # OffNet 1.7.8
 
-## What's new in 1.7.8
-
-- The traffic overview and System Telemetry panels in the tray icon menu now share a 430 px outer width, matching title insets, borders and host margins. Both independently retain their compact heights.
-- New installations and Restore Defaults use the requested stacked taskbar profile: all four traffic streams and CPU/GPU/RAM/VRAM enabled, free-space slots off, 370 px meter, Tahoma, 60 seconds / 96 points, fixed 120 Mbit/s, Ocean/Hellfire, 5% utilization color steps. Explicit saved settings remain honored. CPU/GPU/RAM/VRAM monitoring can still be disabled separately.
-
-## What's new in 1.7.7
-
-- Stacked taskbar readouts share a single fitted font, common column edges, paired horizontal origins and equally sized marker slots: Download/CPU, Upload/GPU, Other/RAM, Disk/VRAM. Missing entries leave a gap if their counterpart is enabled; entirely unused pairs are omitted and drive readouts are appended.
-- The new **Hardware values on the left (side-by-side mode)** switch reverses the order of the two groups in inline mode only. Default (unchecked): traffic left, hardware right. The choice is persisted, and existing configurations retain their original ordering.
-- All color resolution, data collection and graph options remain available.
-
-## What's new in 1.7.6
-
-- System telemetry options now include **Load indicator color step**: 10%, 5% (default), 2%, 1% or 0.1%. This controls only CPU/GPU/RAM/VRAM marker colors, not numeric accuracy or the existing two-second hardware measurement interval. The current palette is generated once on first use and looked up thereafter; changing the option rebuilds it. Gray still means unavailable. Existing configurations without the new key use 5% steps.
-- A coarser palette can make visual changes less frequent; it does not by itself reduce sampling or redraw frequency. All layouts and other options remain unchanged.
-
-## What's new in 1.7.5
-
-- Fixed the taskbar **Hardware values beside traffic** option: it now always selects the single readout row, never silently falls back to stacked mode. When both groups are enabled, OffNet expands the selected minimum width as needed (up to 720 px, limited by available taskbar space), sizes cells by actual text width and fits the font. At very limited widths some text may still be shortened. Disable the option to restore the previous stacked layout and configured width.
-- The 1.7.4 continuous utilization gradients and all other settings remain unchanged.
-
-## What's new in 1.7.4
-
-- CPU, GPU, RAM and VRAM marker squares now use continuous RGB interpolation between green (0–10%), yellow (40%), orange (70%), red (95%) and deep red (100%). Gray remains reserved for unavailable values. Both taskbar and tray-menu displays use the same gradient; the configured text color remains unchanged. No extra sampling or animation.
-
-## What's new in 1.7.3
-
-- Purple **Other network adapters** reports RX + TX on unmanaged active interfaces at all times. Managed interface download/upload and unmanaged traffic are classified separately; virtual adapters are included when not selected for OffNet control. Interface-level counts can represent the same packets on different layers (e.g. a VPN and physical NIC); they are not a unique Internet-throughput total.
-- For each traffic stream, choose numeric visibility, curve visibility and influence on the dynamic scale independently. Turn off all enabled curves for a larger numeric-only taskbar display; the scale label and graph disappear. Existing configurations default to curves on.
-- CPU/GPU/RAM/VRAM have colored squares (the original four fixed stages were replaced by the smooth gradient in 1.7.4). Their text color remains configurable.
-- Enable **Hardware values beside traffic (taskbar)** for one row of readouts above the graph. The original width-dependent fallback was removed in 1.7.5; the inline mode expands the meter where possible and never switches to stacked rows. Each row, graph and scale label has a separate clipped rectangle.
-- Windows shutdown/logout no longer invokes the normal close-to-tray cancellation logic. OffNet stops monitoring and removes the tray display when the main window actually closes. It does not change the managed adapters' persistent PnP state when exiting.
-- Optional `Test_OffNet.cmd` compiles and runs non-invasive regression checks on Windows. The normal `Build_OffNet.cmd` remains unchanged apart from version metadata. No extra runtime dependencies.
-
-
 OffNet is a lightweight Windows 10/11 tray application for enabling and disabling network devices directly at the Windows **PnP/driver level**.
+
+<img width="621" height="471" alt="offnet178" src="https://github.com/user-attachments/assets/f1ab8cd6-4e14-496e-aacf-2eb85e4e741b" />
 
 Project page: **https://github.com/zeittresor/OffNet**
 
@@ -479,6 +446,40 @@ That typo caused the classic .NET Framework C# compiler to report:
 
 No telemetry feature was intentionally changed by this fix.
 
+
+## What's new in 1.7.8
+
+- The traffic overview and System Telemetry panels in the tray icon menu now share a 430 px outer width, matching title insets, borders and host margins. Both independently retain their compact heights.
+- New installations and Restore Defaults use the requested stacked taskbar profile: all four traffic streams and CPU/GPU/RAM/VRAM enabled, free-space slots off, 370 px meter, Tahoma, 60 seconds / 96 points, fixed 120 Mbit/s, Ocean/Hellfire, 5% utilization color steps. Explicit saved settings remain honored. CPU/GPU/RAM/VRAM monitoring can still be disabled separately.
+
+## What's new in 1.7.7
+
+- Stacked taskbar readouts share a single fitted font, common column edges, paired horizontal origins and equally sized marker slots: Download/CPU, Upload/GPU, Other/RAM, Disk/VRAM. Missing entries leave a gap if their counterpart is enabled; entirely unused pairs are omitted and drive readouts are appended.
+- The new **Hardware values on the left (side-by-side mode)** switch reverses the order of the two groups in inline mode only. Default (unchecked): traffic left, hardware right. The choice is persisted, and existing configurations retain their original ordering.
+- All color resolution, data collection and graph options remain available.
+
+## What's new in 1.7.6
+
+- System telemetry options now include **Load indicator color step**: 10%, 5% (default), 2%, 1% or 0.1%. This controls only CPU/GPU/RAM/VRAM marker colors, not numeric accuracy or the existing two-second hardware measurement interval. The current palette is generated once on first use and looked up thereafter; changing the option rebuilds it. Gray still means unavailable. Existing configurations without the new key use 5% steps.
+- A coarser palette can make visual changes less frequent; it does not by itself reduce sampling or redraw frequency. All layouts and other options remain unchanged.
+
+## What's new in 1.7.5
+
+- Fixed the taskbar **Hardware values beside traffic** option: it now always selects the single readout row, never silently falls back to stacked mode. When both groups are enabled, OffNet expands the selected minimum width as needed (up to 720 px, limited by available taskbar space), sizes cells by actual text width and fits the font. At very limited widths some text may still be shortened. Disable the option to restore the previous stacked layout and configured width.
+- The 1.7.4 continuous utilization gradients and all other settings remain unchanged.
+
+## What's new in 1.7.4
+
+- CPU, GPU, RAM and VRAM marker squares now use continuous RGB interpolation between green (0–10%), yellow (40%), orange (70%), red (95%) and deep red (100%). Gray remains reserved for unavailable values. Both taskbar and tray-menu displays use the same gradient; the configured text color remains unchanged. No extra sampling or animation.
+
+## What's new in 1.7.3
+
+- Purple **Other network adapters** reports RX + TX on unmanaged active interfaces at all times. Managed interface download/upload and unmanaged traffic are classified separately; virtual adapters are included when not selected for OffNet control. Interface-level counts can represent the same packets on different layers (e.g. a VPN and physical NIC); they are not a unique Internet-throughput total.
+- For each traffic stream, choose numeric visibility, curve visibility and influence on the dynamic scale independently. Turn off all enabled curves for a larger numeric-only taskbar display; the scale label and graph disappear. Existing configurations default to curves on.
+- CPU/GPU/RAM/VRAM have colored squares (the original four fixed stages were replaced by the smooth gradient in 1.7.4). Their text color remains configurable.
+- Enable **Hardware values beside traffic (taskbar)** for one row of readouts above the graph. The original width-dependent fallback was removed in 1.7.5; the inline mode expands the meter where possible and never switches to stacked rows. Each row, graph and scale label has a separate clipped rectangle.
+- Windows shutdown/logout no longer invokes the normal close-to-tray cancellation logic. OffNet stops monitoring and removes the tray display when the main window actually closes. It does not change the managed adapters' persistent PnP state when exiting.
+- Optional `Test_OffNet.cmd` compiles and runs non-invasive regression checks on Windows. The normal `Build_OffNet.cmd` remains unchanged apart from version metadata. No extra runtime dependencies.
 
 ## 1.7.2 requested defaults and telemetry presentation
 
