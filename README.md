@@ -432,21 +432,6 @@ Enabled system telemetry is shown in the tray statistics area. When the permanen
 
 As with traffic monitoring, system telemetry sampling pauses while another application is in true full-screen mode.
 
-
-## 1.7.1 build fix
-
-OffNet 1.7.1 fixes a source-generation typo in 1.7.0 where the
-`DISK_PERFORMANCE` struct declaration appeared twice consecutively.
-
-That typo caused the classic .NET Framework C# compiler to report:
-
-- `CS1514: { expected`
-- `CS1513: } expected`
-- `CS0102: NativeMethods already contains a definition for DISK_PERFORMANCE`
-
-No telemetry feature was intentionally changed by this fix.
-
-
 ## What's new in 1.7.8
 
 - The traffic overview and System Telemetry panels in the tray icon menu now share a 430 px outer width, matching title insets, borders and host margins. Both independently retain their compact heights.
@@ -488,3 +473,16 @@ Fresh configurations and **Restore defaults** now use the requested Ocean/Hellfi
 A new **System telemetry text color** option controls CPU/GPU/RAM/VRAM and free-space live values. System telemetry is centered and distributed evenly across the taskbar statistics width. In the tray popup, CPU/GPU/RAM/VRAM are centered in equal cells while free-space values remain on separate lines.
 
 Free-space warning checkboxes remain readable and configurable even when a free-space display slot is disabled; warning evaluation still remains inactive until the slot itself is enabled.
+
+## What's new in 1.7.1 build fix
+
+OffNet 1.7.1 fixes a source-generation typo in 1.7.0 where the
+`DISK_PERFORMANCE` struct declaration appeared twice consecutively.
+
+That typo caused the classic .NET Framework C# compiler to report:
+
+- `CS1514: { expected`
+- `CS1513: } expected`
+- `CS0102: NativeMethods already contains a definition for DISK_PERFORMANCE`
+
+No telemetry feature was intentionally changed by this fix.
