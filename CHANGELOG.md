@@ -1,5 +1,43 @@
 # Changelog
 
+## 1.7.8
+
+- Align the tray menu traffic and hardware panels to one common 430 px width, with shared title insets, borders and symmetric host spacing.
+- Enable CPU, GPU, RAM and VRAM by default in new settings and Restore Defaults to match the supplied screenshot. Retain the stacked layout, 370 px width, four traffic streams, existing themes, fixed 120 Mbit/s scale and 5% color steps. Free-space monitoring stays opt-in. Explicit saved settings are unchanged.
+- Extend regression checks for the default profile and shared popup geometry.
+
+## 1.7.7
+
+- Stack traffic and hardware using one common font and four paired columns, with shared origins and consistent marker slots. Missing metrics do not shift the paired values; optional drives use additional columns.
+- Add persisted hardware-left checkbox for side-by-side mode (default: traffic left). Expand scrollable options layout and update EN/DE/FR labels.
+- Add regression checks for paired column mapping, disabled values and inline ordering.
+
+## 1.7.6
+
+- Added persisted CPU/GPU/RAM/VRAM indicator color resolution selector (10%, 5%, 2%, 1%, 0.1%); default and Restore Defaults use 5%.
+- Use one lazily generated, cached palette shared by taskbar and tray menu; reuse colors on subsequent renders and rebuild on resolution change. Numerical telemetry and sample rates are unchanged.
+- Added EN/DE/FR label, scrollable dialog space, and regression coverage for every resolution and invalid configuration.
+
+## 1.7.5
+
+- Fixed the inline taskbar layout: the saved hardware-beside-traffic option now controls the layout directly, instead of being silently overridden by a 7.5-point equal-width fit check.
+- Inline mode automatically increases the requested width as necessary (capped at 720 px and available taskbar space) and allocates cells proportionally to their actual measured text. The graph/scale remains separate; stacked layout and the utilization gradient are unchanged.
+- Added regression checks for layout selection and cell allocation at narrow and wide sizes.
+
+## 1.7.4
+
+- Replace four abrupt utilization color thresholds with a continuous RGB gradient for CPU, GPU, RAM and VRAM in both views. Preserve the 10/40/70/95% color reference points, interpolate between them, clamp out-of-range values and retain gray for unavailable data.
+- Extend regression checks to cover exact anchors, intermediate colors, invalid input and continuity. All other behavior and settings remain unchanged.
+
+## 1.7.3
+
+- Renamed the purple stream to Other network adapters and record it in both online and offline states, including scale and both displays. Prefer managed adapter GUID matches; description fallback only for devices without a GUID.
+- Separate persisted curve switches for every traffic stream; keep numeric readouts and scale participation independent. Larger text-only presentation when all curves are disabled.
+- Added persisted inline hardware layout, width-aware fallback to stacked rows, clipped independent graph/scale/value bands and colored CPU/GPU/RAM/VRAM utilization markers.
+- Corrected shutdown/logoff close handling (only normal user close hides the main window); stop timers, guard late reconnect callbacks and release resources independently.
+- Reset stale traffic baselines, discard failed/down-interface counters, preserve the latest value in dynamic scaling when sample intervals exceed refresh intervals, reject non-finite fixed scale settings.
+- Updated English, German and French UI strings, version metadata and documentation. Added optional Windows regression checks.
+
 ## 1.7.2
 
 - Updated fresh-install / Restore-defaults values to match the supplied screenshots.

@@ -1,8 +1,41 @@
-# OffNet
+# OffNet 1.7.8
+
+## What's new in 1.7.8
+
+- The traffic overview and System Telemetry panels in the tray icon menu now share a 430 px outer width, matching title insets, borders and host margins. Both independently retain their compact heights.
+- New installations and Restore Defaults use the requested stacked taskbar profile: all four traffic streams and CPU/GPU/RAM/VRAM enabled, free-space slots off, 370 px meter, Tahoma, 60 seconds / 96 points, fixed 120 Mbit/s, Ocean/Hellfire, 5% utilization color steps. Explicit saved settings remain honored. CPU/GPU/RAM/VRAM monitoring can still be disabled separately.
+
+## What's new in 1.7.7
+
+- Stacked taskbar readouts share a single fitted font, common column edges, paired horizontal origins and equally sized marker slots: Download/CPU, Upload/GPU, Other/RAM, Disk/VRAM. Missing entries leave a gap if their counterpart is enabled; entirely unused pairs are omitted and drive readouts are appended.
+- The new **Hardware values on the left (side-by-side mode)** switch reverses the order of the two groups in inline mode only. Default (unchecked): traffic left, hardware right. The choice is persisted, and existing configurations retain their original ordering.
+- All color resolution, data collection and graph options remain available.
+
+## What's new in 1.7.6
+
+- System telemetry options now include **Load indicator color step**: 10%, 5% (default), 2%, 1% or 0.1%. This controls only CPU/GPU/RAM/VRAM marker colors, not numeric accuracy or the existing two-second hardware measurement interval. The current palette is generated once on first use and looked up thereafter; changing the option rebuilds it. Gray still means unavailable. Existing configurations without the new key use 5% steps.
+- A coarser palette can make visual changes less frequent; it does not by itself reduce sampling or redraw frequency. All layouts and other options remain unchanged.
+
+## What's new in 1.7.5
+
+- Fixed the taskbar **Hardware values beside traffic** option: it now always selects the single readout row, never silently falls back to stacked mode. When both groups are enabled, OffNet expands the selected minimum width as needed (up to 720 px, limited by available taskbar space), sizes cells by actual text width and fits the font. At very limited widths some text may still be shortened. Disable the option to restore the previous stacked layout and configured width.
+- The 1.7.4 continuous utilization gradients and all other settings remain unchanged.
+
+## What's new in 1.7.4
+
+- CPU, GPU, RAM and VRAM marker squares now use continuous RGB interpolation between green (0–10%), yellow (40%), orange (70%), red (95%) and deep red (100%). Gray remains reserved for unavailable values. Both taskbar and tray-menu displays use the same gradient; the configured text color remains unchanged. No extra sampling or animation.
+
+## What's new in 1.7.3
+
+- Purple **Other network adapters** reports RX + TX on unmanaged active interfaces at all times. Managed interface download/upload and unmanaged traffic are classified separately; virtual adapters are included when not selected for OffNet control. Interface-level counts can represent the same packets on different layers (e.g. a VPN and physical NIC); they are not a unique Internet-throughput total.
+- For each traffic stream, choose numeric visibility, curve visibility and influence on the dynamic scale independently. Turn off all enabled curves for a larger numeric-only taskbar display; the scale label and graph disappear. Existing configurations default to curves on.
+- CPU/GPU/RAM/VRAM have colored squares (the original four fixed stages were replaced by the smooth gradient in 1.7.4). Their text color remains configurable.
+- Enable **Hardware values beside traffic (taskbar)** for one row of readouts above the graph. The original width-dependent fallback was removed in 1.7.5; the inline mode expands the meter where possible and never switches to stacked rows. Each row, graph and scale label has a separate clipped rectangle.
+- Windows shutdown/logout no longer invokes the normal close-to-tray cancellation logic. OffNet stops monitoring and removes the tray display when the main window actually closes. It does not change the managed adapters' persistent PnP state when exiting.
+- Optional `Test_OffNet.cmd` compiles and runs non-invasive regression checks on Windows. The normal `Build_OffNet.cmd` remains unchanged apart from version metadata. No extra runtime dependencies.
+
 
 OffNet is a lightweight Windows 10/11 tray application for enabling and disabling network devices directly at the Windows **PnP/driver level**.
-
-<img width="427" height="53" alt="grafik" src="https://github.com/user-attachments/assets/fdc8b9c2-232a-4787-b7ba-c4c2b0bbbc76" />
 
 Project page: **https://github.com/zeittresor/OffNet**
 
@@ -62,14 +95,14 @@ Four independently colored streams are available:
 
 - **Download** — receive throughput on OffNet-managed network adapters, in Mbit/s.
 - **Upload** — send throughput on OffNet-managed network adapters, in Mbit/s.
-- **Offline network activity** — combined receive + send throughput on other active adapters, but only during periods in which all OffNet-managed adapters are disabled.
+- **Other network adapters** — combined receive + send throughput on all active unmanaged adapters, online and offline. This includes virtual adapters that are not selected for OffNet control.
 - **Disk activity** — combined read + write throughput of local physical disks, in Mbit/s.
 
 All enabled streams share the same graph and can overlap. Their separate colors make them distinguishable. Each stream can be independently shown or hidden in **Options**.
 
-The offline-network curve is intentionally shown only for disabled periods. This makes it possible to notice traffic through another adapter even though the adapters controlled by OffNet are supposed to be offline. Hidden streams are excluded from automatic graph scaling; disk activity is also not queried while its stream is disabled.
+The purple curve remains active in every network state so traffic on unmanaged adapters can be noticed even when the controlled adapters are disabled. The first checkbox controls stream collection and numeric visibility; the Curve checkbox controls its line independently. Affects scale controls dynamic scaling, even when only the numeric value is shown. Disabling the stream itself excludes it from scaling and skips disk queries if disk activity is disabled.
 
-Traffic sampling is derived from the selected history window and measurement-point count. The default is **1 minute / 75 points**, which is approximately one measurement every **0.8 seconds**.
+Traffic sampling is derived from the selected history window and measurement-point count. The current default is **1 minute / 96 points**, or roughly one sample every **0.625 seconds**.
 
 No external server is contacted for the statistics. OffNet reads local Windows network-interface byte counters and, when enabled, local physical-disk performance counters through the Windows disk driver.
 
@@ -85,7 +118,7 @@ The **Options** dialog allows you to change:
 - Show or hide the permanent taskbar throughput meter
 - Traffic history window (10 seconds to 10 minutes)
 - Measurement points (10 to 300)
-- Show/hide Download, Upload, Offline network activity, and Disk activity independently
+- Show/hide Download, Upload, Other network adapters, and Disk activity independently; toggle each curve separately
 - Download curve color
 - Upload curve color
 - Offline-network-activity curve color
@@ -174,7 +207,7 @@ OffNet can optionally show a lightweight, click-through throughput meter directl
 The meter background is transparent, so the current Windows taskbar appearance remains visible underneath it.
 
 
-## Taskbar meter readability and Z-order
+## Taskbar meter readability and Z-order (historical 1.3.1 notes)
 
 Version 1.3.1 improves the optional permanent Windows-taskbar throughput meter:
 
@@ -183,14 +216,14 @@ Version 1.3.1 improves the optional permanent Windows-taskbar throughput meter:
 - Z-order and position are refreshed periodically while the meter is enabled, preventing the taskbar compositor from visually covering it after focus changes.
 - Current Download, Upload and Offline-activity values are arranged horizontally instead of being squeezed into three vertical rows.
 - The taskbar meter font is selectable in **Options** from the fonts installed on Windows.
-- Default meter font: **Segoe UI Semibold**.
+- Original 1.3.1 default meter font: **Segoe UI Semibold** (current default: Tahoma).
 - If a configured font is unavailable, OffNet falls back safely to Segoe UI Semibold / Segoe UI.
 - The Options dialog is resizable and scrollable so future options remain accessible on smaller displays.
 
 
 ## Configurable traffic measurement points
 
-The traffic options include a **Measurement points** slider from **10 to 300 points**. The default is **75**.
+The traffic options include a **Measurement points** slider from **10 to 300 points**. The current default is **96**.
 
 OffNet distributes the requested measurements across the complete selected rolling history:
 
@@ -285,7 +318,7 @@ The permanent taskbar meter now:
 - provides one **Text shadow** switch directly below the font option;
 - applies the shadow consistently to all visible traffic/disk value labels and the dynamic scale label, or to none of them.
 
-Text shadow is disabled by default.
+The current 1.7.4 default enables text shadow.
 
 
 ## Windows executable metadata
@@ -324,13 +357,13 @@ This makes low and medium changes occupy more of the graph while still leaving a
 
 ## Selectable telemetry streams
 
-OffNet 1.7.2 adds a fourth statistics stream: **Disk activity**.
+OffNet supports a fourth statistics stream: **Disk activity**.
 
 The visible streams are individually selectable in **Options**:
 
 - Download
 - Upload
-- Offline network activity
+- Other network adapters
 - Disk activity
 
 Enable all four to show everything, or enable only the values you want. The same visibility selection applies to the tray-menu statistics graph and to the permanent Windows-taskbar meter.
@@ -349,7 +382,7 @@ The disk stream uses the Windows disk driver's cumulative `IOCTL_DISK_PERFORMANC
 
 OffNet keeps handles to detected local `PhysicalDrive` devices and refreshes the device list periodically to account for attached or removed disks.
 
-Default disk-activity color: **Deep Pink**. Like the network streams, it is configurable in Options.
+Original disk-activity color: **Deep Pink** (current default: #006C00). Like the network streams, it is configurable in Options.
 
 The adaptive Y-axis considers only streams that are currently enabled. This is important when disk throughput is much higher than network traffic: hiding the disk stream prevents a fast SSD transfer from compressing the visible network curves.
 
@@ -372,11 +405,11 @@ Disk throughput can therefore remain visible without a multi-gigabit SSD transfe
 
 ## Taskbar meter width
 
-The permanent taskbar meter width is configurable from **260 to 720 pixels**. The default is **420 px**. OffNet still clamps the actual overlay to the space available before the Windows notification area so it cannot blindly cover the tray.
+The permanent taskbar meter width is configurable from **260 to 720 pixels**. The current default is **370 px**. In inline mode, this is a minimum request and the meter can widen automatically up to 720 px. OffNet still clamps the actual overlay to the space available before the Windows notification area so it cannot blindly cover the tray.
 
 ## Taskbar text shadow
 
-The taskbar text-shadow option now uses one shared, configurable shadow color for **all visible throughput values and the dynamic scale label**. Default shadow color is black. The shadow color is configurable directly under the font/shadow controls.
+The taskbar text-shadow option now uses one shared, configurable shadow color for **all visible throughput values and the dynamic scale label**. The current default shadow color is #400040. The shadow color is configurable directly under the font/shadow controls.
 
 
 ## Device-change confirmation
@@ -403,7 +436,7 @@ The fixed maximum applies consistently to both the tray-menu statistics graph an
 
 ## Optional system telemetry
 
-OffNet 1.7.2 adds optional current-value system telemetry. Every new metric is **disabled by default** and stores only the latest sample; no additional history buffer is created.
+OffNet supports optional current-value system telemetry. CPU/GPU/RAM/VRAM are **enabled by default in 1.7.8**; free-space readouts remain opt-in. Hardware telemetry stores only the latest sample; no additional history buffer is created.
 
 Available metrics:
 

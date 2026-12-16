@@ -1,5 +1,5 @@
 ﻿/*
- * OffNet 1.7.2
+ * OffNet 1.7.8
  * Lightweight Windows 10/11 network-device tray controller.
  *
  * Project: https://github.com/zeittresor/OffNet
@@ -31,7 +31,7 @@ namespace OffNet
     internal static class Program
     {
         internal const string AppName = "OffNet";
-        internal const string Version = "1.7.2";
+        internal const string Version = "1.7.8";
         internal const string ProjectUrl = "https://github.com/zeittresor/OffNet";
 
         [STAThread]
@@ -109,11 +109,26 @@ namespace OffNet
         internal string ApplicationTheme = "Ocean";
         internal bool ConfirmDeviceStateChanges = true;
 
-        // Optional live system telemetry. All of these are disabled by default.
-        internal bool ShowCpuUsage = false;
-        internal bool ShowGpuUsage = false;
-        internal bool ShowRamUsage = false;
-        internal bool ShowVramUsage = false;
+        // Live system telemetry is enabled in the requested standard profile; drives remain opt-in.
+        internal bool TelemetryInline = false;
+        internal bool TelemetryHardwareFirst = false;
+        // Tenths of a percentage point: 50 = 5%, 1 = 0.1%.
+        internal const int DefaultUsageColorStepTenths = 50;
+        internal int UsageColorStepTenths = DefaultUsageColorStepTenths;
+
+        internal static int NormalizeUsageColorStep(int step)
+        {
+            switch (step)
+            {
+                case 1: case 10: case 20: case 50: case 100: return step;
+                default: return DefaultUsageColorStepTenths;
+            }
+        }
+        internal const bool DefaultShowHardwareUsage = true;
+        internal bool ShowCpuUsage = DefaultShowHardwareUsage;
+        internal bool ShowGpuUsage = DefaultShowHardwareUsage;
+        internal bool ShowRamUsage = DefaultShowHardwareUsage;
+        internal bool ShowVramUsage = DefaultShowHardwareUsage;
         internal int SystemTelemetryTextColorArgb =
             Color.FromArgb(229, 247, 250).ToArgb();
 
@@ -126,9 +141,13 @@ namespace OffNet
 
         // Which telemetry streams are visible in both statistics views.
         internal bool ShowDownloadStream = true;
+        internal bool ShowDownloadCurve = true;
         internal bool ShowUploadStream = true;
+        internal bool ShowUploadCurve = true;
         internal bool ShowOfflineActivityStream = true;
+        internal bool ShowOfflineActivityCurve = true;
         internal bool ShowDiskActivityStream = true;
+        internal bool ShowDiskActivityCurve = true;
 
         // Whether a visible stream contributes to the automatic Y-axis scale.
         // Disk throughput is intentionally excluded by default so storage I/O
@@ -142,6 +161,24 @@ namespace OffNet
         internal int UploadColorArgb = Color.DarkOrange.ToArgb();
         internal int OfflineActivityColorArgb = Color.MediumPurple.ToArgb();
         internal int DiskActivityColorArgb = Color.FromArgb(0, 108, 0).ToArgb();
+
+        internal bool IsCurveVisible(int series)
+        {
+            switch (series)
+            {
+                case 0: return ShowDownloadStream && ShowDownloadCurve;
+                case 1: return ShowUploadStream && ShowUploadCurve;
+                case 2: return ShowOfflineActivityStream && ShowOfflineActivityCurve;
+                case 3: return ShowDiskActivityStream && ShowDiskActivityCurve;
+                default: return false;
+            }
+        }
+
+        internal bool HasVisibleCurves
+        {
+            get { return IsCurveVisible(0) || IsCurveVisible(1) ||
+                         IsCurveVisible(2) || IsCurveVisible(3); }
+        }
 
         internal AppSettings Clone()
         {
@@ -164,6 +201,9 @@ namespace OffNet
             copy.StatisticsTheme = StatisticsTheme;
             copy.ApplicationTheme = ApplicationTheme;
             copy.ConfirmDeviceStateChanges = ConfirmDeviceStateChanges;
+            copy.TelemetryInline = TelemetryInline;
+            copy.TelemetryHardwareFirst = TelemetryHardwareFirst;
+            copy.UsageColorStepTenths = UsageColorStepTenths;
             copy.ShowCpuUsage = ShowCpuUsage;
             copy.ShowGpuUsage = ShowGpuUsage;
             copy.ShowRamUsage = ShowRamUsage;
@@ -179,9 +219,13 @@ namespace OffNet
                 copy.FreeSpaceWarningBelow[i] = FreeSpaceWarningBelow[i];
             }
             copy.ShowDownloadStream = ShowDownloadStream;
+            copy.ShowDownloadCurve = ShowDownloadCurve;
             copy.ShowUploadStream = ShowUploadStream;
+            copy.ShowUploadCurve = ShowUploadCurve;
             copy.ShowOfflineActivityStream = ShowOfflineActivityStream;
+            copy.ShowOfflineActivityCurve = ShowOfflineActivityCurve;
             copy.ShowDiskActivityStream = ShowDiskActivityStream;
+            copy.ShowDiskActivityCurve = ShowDiskActivityCurve;
             copy.ScaleDownloadStream = ScaleDownloadStream;
             copy.ScaleUploadStream = ScaleUploadStream;
             copy.ScaleOfflineActivityStream = ScaleOfflineActivityStream;
@@ -296,13 +340,16 @@ namespace OffNet
                 {"Minutes", "minutes"},
                 {"DownloadColor", "Download"},
                 {"UploadColor", "Upload"},
-                {"OfflineActivityColor", "Offline network activity"},
+                {"OfflineActivityColor", "Other network adapters"},
                 {"DiskActivityColor", "Disk activity"},
-                {"TrafficOptionsHint", "Each stream has separate Show and Affects scale controls. A stream may therefore remain visible without changing the automatic Y-axis range. Disk activity is visible by default but does not affect scaling by default, keeping the graph primarily network-oriented. History, measurement points and scale timing are shared by both statistics views. Disk activity is combined read + write throughput of local physical disks in Mbit/s."},
+                {"ShowCurve", "Curve"},
+                {"TelemetryInline", "Hardware values beside traffic (auto-width if needed)"},
+                {"TelemetryHardwareFirst", "Hardware values on the left (side-by-side mode)"},
+                {"TrafficOptionsHint", "The first checkbox enables the numeric value; Curve and Affects scale are separate. Other adapters show combined RX + TX in online and offline states. Disk shows read + write throughput. Scale influence is independent of curve visibility."},
                 {"TrafficGraphTitle", "System throughput — last {0}"},
                 {"TrafficDownload", "Download"},
                 {"TrafficUpload", "Upload"},
-                {"TrafficOfflineActivity", "Offline network activity"},
+                {"TrafficOfflineActivity", "Other adapters"},
                 {"TrafficDiskActivity", "Disk activity"},
                 {"TrafficCollecting", "Collecting activity history..."},
                 {"SystemTelemetryGroup", "System telemetry"},
@@ -311,6 +358,7 @@ namespace OffNet
                 {"ShowRamUsage", "Show RAM usage (%)"},
                 {"ShowVramUsage", "Show VRAM usage (%)"},
                 {"SystemTelemetryTextColor", "System telemetry text color"},
+                {"UsageColorStep", "Load indicator color step"},
                 {"FreeSpaceSlot", "Free space {0}"},
                 {"Drive", "Drive"},
                 {"Unit", "Unit"},
@@ -428,13 +476,16 @@ namespace OffNet
                 {"Minutes", "Minuten"},
                 {"DownloadColor", "Download"},
                 {"UploadColor", "Upload"},
-                {"OfflineActivityColor", "Offline-Netzwerkaktivität"},
+                {"OfflineActivityColor", "Andere Netzwerkadapter"},
                 {"DiskActivityColor", "Datenträgeraktivität"},
-                {"TrafficOptionsHint", "Für jeden Stream gibt es getrennte Optionen für Anzeigen und Skala beeinflussen. Ein Stream kann also sichtbar bleiben, ohne die automatische Y-Skala zu verändern. Datenträgeraktivität ist standardmäßig sichtbar, beeinflusst die Skala aber standardmäßig nicht, damit der Graph primär netzwerkorientiert bleibt. Verlauf, Messpunkte und Skalierungsintervall gelten für beide Statistikansichten."},
+                {"ShowCurve", "Kurve"},
+                {"TelemetryInline", "Hardwarewerte neben Traffic (Breite bei Bedarf automatisch)"},
+                {"TelemetryHardwareFirst", "Hardwarewerte links (bei Anzeige nebeneinander)"},
+                {"TrafficOptionsHint", "Erstes Häkchen: Zahlenwert anzeigen. Kurve und Skaleneinfluss sind separat einstellbar. Andere Adapter zeigen RX + TX online und offline. Datenträger zeigen Lesen + Schreiben. Der Skaleneinfluss ist unabhängig von der Kurve."},
                 {"TrafficGraphTitle", "Systemdurchsatz — letzte {0}"},
                 {"TrafficDownload", "Download"},
                 {"TrafficUpload", "Upload"},
-                {"TrafficOfflineActivity", "Offline-Netzwerkaktivität"},
+                {"TrafficOfflineActivity", "Andere Adapter"},
                 {"TrafficDiskActivity", "Datenträgeraktivität"},
                 {"TrafficCollecting", "Aktivitätsverlauf wird gesammelt..."},
                 {"SystemTelemetryGroup", "System-Telemetrie"},
@@ -443,6 +494,7 @@ namespace OffNet
                 {"ShowRamUsage", "RAM-Auslastung anzeigen (%)"},
                 {"ShowVramUsage", "VRAM-Auslastung anzeigen (%)"},
                 {"SystemTelemetryTextColor", "Textfarbe der System-Telemetrie"},
+                {"UsageColorStep", "Farbschritt der Auslastungsanzeige"},
                 {"FreeSpaceSlot", "Freier Speicher {0}"},
                 {"Drive", "Datenträger"},
                 {"Unit", "Einheit"},
@@ -560,13 +612,16 @@ namespace OffNet
                 {"Minutes", "minutes"},
                 {"DownloadColor", "Téléchargement"},
                 {"UploadColor", "Envoi"},
-                {"OfflineActivityColor", "Activité réseau hors ligne"},
+                {"OfflineActivityColor", "Autres adaptateurs réseau"},
                 {"DiskActivityColor", "Activité disque"},
-                {"TrafficOptionsHint", "Chaque flux possède des options distinctes Afficher et Influence l’échelle. Un flux peut donc rester visible sans modifier l’échelle Y automatique. L’activité disque est visible par défaut mais n’influence pas l’échelle par défaut afin de garder le graphique principalement orienté réseau. L’historique, les points de mesure et l’intervalle d’échelle sont communs aux deux vues."},
+                {"ShowCurve", "Courbe"},
+                {"TelemetryInline", "Matériel à côté du trafic (largeur auto si nécessaire)"},
+                {"TelemetryHardwareFirst", "Matériel à gauche (en mode côte à côte)"},
+                {"TrafficOptionsHint", "Première case : afficher la valeur. Courbe et échelle sont indépendantes. Les autres adaptateurs affichent RX + TX en ligne et hors ligne. Les disques affichent lecture + écriture."},
                 {"TrafficGraphTitle", "Débit système — dernières {0}"},
                 {"TrafficDownload", "Téléchargement"},
                 {"TrafficUpload", "Envoi"},
-                {"TrafficOfflineActivity", "Activité réseau hors ligne"},
+                {"TrafficOfflineActivity", "Autres adaptateurs"},
                 {"TrafficDiskActivity", "Activité disque"},
                 {"TrafficCollecting", "Collecte de l’historique d’activité..."},
                 {"SystemTelemetryGroup", "Télémétrie système"},
@@ -575,6 +630,7 @@ namespace OffNet
                 {"ShowRamUsage", "Afficher l’utilisation RAM (%)"},
                 {"ShowVramUsage", "Afficher l’utilisation VRAM (%)"},
                 {"SystemTelemetryTextColor", "Couleur du texte de télémétrie système"},
+                {"UsageColorStep", "Pas de couleur de la charge"},
                 {"FreeSpaceSlot", "Espace libre {0}"},
                 {"Drive", "Lecteur"},
                 {"Unit", "Unité"},
@@ -844,9 +900,13 @@ namespace OffNet
                     else if (key == "traffic_sample_points" && Int32.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out intValue)) settings.TrafficSamplePoints = Math.Max(10, Math.Min(300, intValue));
                     else if (key == "traffic_scale_refresh_seconds" && Int32.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out intValue)) settings.TrafficScaleRefreshSeconds = Math.Max(1, Math.Min(30, intValue));
                     else if (key == "dynamic_traffic_scale" && Boolean.TryParse(value, out boolValue)) settings.DynamicTrafficScale = boolValue;
-                    else if (key == "fixed_traffic_scale_mbps" && Double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out doubleValue)) settings.FixedTrafficScaleMbps = Math.Max(0.01, Math.Min(1000000.0, doubleValue));
+                    else if (key == "fixed_traffic_scale_mbps" && Double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out doubleValue) && !Double.IsNaN(doubleValue) && !Double.IsInfinity(doubleValue)) settings.FixedTrafficScaleMbps = Math.Max(0.01, Math.Min(1000000.0, doubleValue));
                     else if (key == "confirm_device_state_changes" && Boolean.TryParse(value, out boolValue)) settings.ConfirmDeviceStateChanges = boolValue;
                     else if (key == "show_cpu_usage" && Boolean.TryParse(value, out boolValue)) settings.ShowCpuUsage = boolValue;
+                    else if (key == "telemetry_inline" && Boolean.TryParse(value, out boolValue)) settings.TelemetryInline = boolValue;
+                    else if (key == "telemetry_hardware_first" && Boolean.TryParse(value, out boolValue)) settings.TelemetryHardwareFirst = boolValue;
+                    else if (key == "usage_color_step_tenths" && Int32.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out intValue))
+                        settings.UsageColorStepTenths = AppSettings.NormalizeUsageColorStep(intValue);
                     else if (key == "show_gpu_usage" && Boolean.TryParse(value, out boolValue)) settings.ShowGpuUsage = boolValue;
                     else if (key == "show_ram_usage" && Boolean.TryParse(value, out boolValue)) settings.ShowRamUsage = boolValue;
                     else if (key == "show_vram_usage" && Boolean.TryParse(value, out boolValue)) settings.ShowVramUsage = boolValue;
@@ -855,9 +915,13 @@ namespace OffNet
                     else if (key == "statistics_theme" && !String.IsNullOrWhiteSpace(value)) settings.StatisticsTheme = value;
                     else if (key == "application_theme" && !String.IsNullOrWhiteSpace(value)) settings.ApplicationTheme = value;
                     else if (key == "show_download_stream" && Boolean.TryParse(value, out boolValue)) settings.ShowDownloadStream = boolValue;
+                    else if (key == "show_download_curve" && Boolean.TryParse(value, out boolValue)) settings.ShowDownloadCurve = boolValue;
                     else if (key == "show_upload_stream" && Boolean.TryParse(value, out boolValue)) settings.ShowUploadStream = boolValue;
+                    else if (key == "show_upload_curve" && Boolean.TryParse(value, out boolValue)) settings.ShowUploadCurve = boolValue;
                     else if (key == "show_offline_activity_stream" && Boolean.TryParse(value, out boolValue)) settings.ShowOfflineActivityStream = boolValue;
+                    else if (key == "show_offline_activity_curve" && Boolean.TryParse(value, out boolValue)) settings.ShowOfflineActivityCurve = boolValue;
                     else if (key == "show_disk_activity_stream" && Boolean.TryParse(value, out boolValue)) settings.ShowDiskActivityStream = boolValue;
+                    else if (key == "show_disk_activity_curve" && Boolean.TryParse(value, out boolValue)) settings.ShowDiskActivityCurve = boolValue;
                     else if (key == "scale_download_stream" && Boolean.TryParse(value, out boolValue)) settings.ScaleDownloadStream = boolValue;
                     else if (key == "scale_upload_stream" && Boolean.TryParse(value, out boolValue)) settings.ScaleUploadStream = boolValue;
                     else if (key == "scale_offline_activity_stream" && Boolean.TryParse(value, out boolValue)) settings.ScaleOfflineActivityStream = boolValue;
@@ -898,6 +962,9 @@ namespace OffNet
             lines.Add("fixed_traffic_scale_mbps=" + settings.FixedTrafficScaleMbps.ToString("0.00", CultureInfo.InvariantCulture));
             lines.Add("confirm_device_state_changes=" + (settings.ConfirmDeviceStateChanges ? "true" : "false"));
             lines.Add("show_cpu_usage=" + (settings.ShowCpuUsage ? "true" : "false"));
+            lines.Add("telemetry_inline=" + (settings.TelemetryInline ? "true" : "false"));
+            lines.Add("telemetry_hardware_first=" + (settings.TelemetryHardwareFirst ? "true" : "false"));
+            lines.Add("usage_color_step_tenths=" + AppSettings.NormalizeUsageColorStep(settings.UsageColorStepTenths).ToString(CultureInfo.InvariantCulture));
             lines.Add("show_gpu_usage=" + (settings.ShowGpuUsage ? "true" : "false"));
             lines.Add("show_ram_usage=" + (settings.ShowRamUsage ? "true" : "false"));
             lines.Add("show_vram_usage=" + (settings.ShowVramUsage ? "true" : "false"));
@@ -918,9 +985,13 @@ namespace OffNet
             lines.Add("statistics_theme=" + (String.IsNullOrWhiteSpace(settings.StatisticsTheme) ? "Hellfire" : settings.StatisticsTheme));
             lines.Add("application_theme=" + (String.IsNullOrWhiteSpace(settings.ApplicationTheme) ? "Ocean" : settings.ApplicationTheme));
             lines.Add("show_download_stream=" + (settings.ShowDownloadStream ? "true" : "false"));
+            lines.Add("show_download_curve=" + (settings.ShowDownloadCurve ? "true" : "false"));
             lines.Add("show_upload_stream=" + (settings.ShowUploadStream ? "true" : "false"));
+            lines.Add("show_upload_curve=" + (settings.ShowUploadCurve ? "true" : "false"));
             lines.Add("show_offline_activity_stream=" + (settings.ShowOfflineActivityStream ? "true" : "false"));
+            lines.Add("show_offline_activity_curve=" + (settings.ShowOfflineActivityCurve ? "true" : "false"));
             lines.Add("show_disk_activity_stream=" + (settings.ShowDiskActivityStream ? "true" : "false"));
+            lines.Add("show_disk_activity_curve=" + (settings.ShowDiskActivityCurve ? "true" : "false"));
             lines.Add("scale_download_stream=" + (settings.ScaleDownloadStream ? "true" : "false"));
             lines.Add("scale_upload_stream=" + (settings.ScaleUploadStream ? "true" : "false"));
             lines.Add("scale_offline_activity_stream=" + (settings.ScaleOfflineActivityStream ? "true" : "false"));
@@ -1351,7 +1422,7 @@ namespace OffNet
                 if (!String.IsNullOrWhiteSpace(device.NetCfgInstanceId))
                     networkInterfaceIds.Add(NormalizeNetworkInterfaceId(device.NetCfgInstanceId));
 
-                if (!String.IsNullOrWhiteSpace(device.Name))
+                else if (!String.IsNullOrWhiteSpace(device.Name))
                     descriptions.Add(device.Name.Trim());
             }
         }
@@ -2262,7 +2333,8 @@ namespace OffNet
             {
                 foreach (TrafficSample sample in samples)
                 {
-                    if (sample.TimestampUtc < start)
+                    if (sample.TimestampUtc < start &&
+                        !Object.ReferenceEquals(sample, samples[samples.Count - 1]))
                         continue;
 
                     if (settings == null ||
@@ -2277,9 +2349,8 @@ namespace OffNet
                         peak = Math.Max(peak, sample.UploadMbps);
                     }
 
-                    if ((settings == null ||
-                         (settings.ShowOfflineActivityStream && settings.ScaleOfflineActivityStream)) &&
-                        sample.ManagedDisabled)
+                    if (settings == null ||
+                        (settings.ShowOfflineActivityStream && settings.ScaleOfflineActivityStream))
                     {
                         peak = Math.Max(peak, sample.OfflineActivityMbps);
                     }
@@ -2363,6 +2434,9 @@ namespace OffNet
         private readonly Label trafficScaleRefreshValue;
         private readonly Label statisticsThemeLabel;
         private readonly ComboBox statisticsThemeBox;
+        private readonly CheckBox[] curveCheckBoxes = new CheckBox[4];
+        private readonly CheckBox telemetryInlineCheckBox;
+        private readonly CheckBox telemetryHardwareFirstCheckBox;
         private readonly CheckBox downloadStreamCheckBox;
         private readonly CheckBox uploadStreamCheckBox;
         private readonly CheckBox offlineActivityStreamCheckBox;
@@ -2384,6 +2458,9 @@ namespace OffNet
         private readonly CheckBox vramUsageCheckBox;
         private readonly Label systemTelemetryTextColorLabel;
         private readonly Button systemTelemetryTextColorButton;
+        private readonly Label usageColorStepLabel;
+        private readonly ComboBox usageColorStepBox;
+        private static readonly int[] usageColorSteps = { 100, 50, 20, 10, 1 };
         private readonly CheckBox[] freeSpaceEnabledCheckBoxes = new CheckBox[3];
         private readonly ComboBox[] freeSpaceDriveBoxes = new ComboBox[3];
         private readonly ComboBox[] freeSpaceUnitBoxes = new ComboBox[3];
@@ -2441,7 +2518,7 @@ namespace OffNet
             Height = 920;
             MinimumSize = new Size(660, 560);
             AutoScroll = true;
-            AutoScrollMinSize = new Size(660, 1755);
+            AutoScrollMinSize = new Size(660, 1820);
             Font = new Font("Segoe UI", 9.0f);
 
             languageLabel = new Label();
@@ -2770,6 +2847,8 @@ namespace OffNet
                     trafficGroup,
                     438,
                     current.ShowDownloadStream,
+                    current.ShowDownloadCurve,
+                    0,
                     current.ScaleDownloadStream,
                     out scaleDownloadCheckBox,
                     out downloadButton);
@@ -2779,6 +2858,8 @@ namespace OffNet
                     trafficGroup,
                     478,
                     current.ShowUploadStream,
+                    current.ShowUploadCurve,
+                    1,
                     current.ScaleUploadStream,
                     out scaleUploadCheckBox,
                     out uploadButton);
@@ -2788,6 +2869,8 @@ namespace OffNet
                     trafficGroup,
                     518,
                     current.ShowOfflineActivityStream,
+                    current.ShowOfflineActivityCurve,
+                    2,
                     current.ScaleOfflineActivityStream,
                     out scaleOfflineActivityCheckBox,
                     out offlineActivityButton);
@@ -2797,6 +2880,8 @@ namespace OffNet
                     trafficGroup,
                     558,
                     current.ShowDiskActivityStream,
+                    current.ShowDiskActivityCurve,
+                    3,
                     current.ScaleDiskActivityStream,
                     out scaleDiskActivityCheckBox,
                     out diskActivityButton);
@@ -2814,7 +2899,7 @@ namespace OffNet
 
             systemTelemetryGroup = new GroupBox();
             systemTelemetryGroup.Location = new Point(16, 1127);
-            systemTelemetryGroup.Size = new Size(628, 465);
+            systemTelemetryGroup.Size = new Size(628, 530);
             Controls.Add(systemTelemetryGroup);
 
             cpuUsageCheckBox = new CheckBox();
@@ -2862,10 +2947,38 @@ namespace OffNet
             };
             systemTelemetryGroup.Controls.Add(systemTelemetryTextColorButton);
 
+            telemetryInlineCheckBox = new CheckBox();
+            telemetryInlineCheckBox.Location = new Point(16, 120);
+            telemetryInlineCheckBox.Size = new Size(584, 24);
+            telemetryInlineCheckBox.Checked = current.TelemetryInline;
+            systemTelemetryGroup.Controls.Add(telemetryInlineCheckBox);
+
+            telemetryHardwareFirstCheckBox = new CheckBox();
+            telemetryHardwareFirstCheckBox.Location = new Point(36, 150);
+            telemetryHardwareFirstCheckBox.Size = new Size(564, 24);
+            telemetryHardwareFirstCheckBox.Checked = current.TelemetryHardwareFirst;
+            systemTelemetryGroup.Controls.Add(telemetryHardwareFirstCheckBox);
+
+            usageColorStepLabel = new Label();
+            usageColorStepLabel.AutoSize = false;
+            usageColorStepLabel.Location = new Point(16, 180);
+            usageColorStepLabel.Size = new Size(350, 24);
+            systemTelemetryGroup.Controls.Add(usageColorStepLabel);
+
+            usageColorStepBox = new ComboBox();
+            usageColorStepBox.DropDownStyle = ComboBoxStyle.DropDownList;
+            usageColorStepBox.Location = new Point(390, 178);
+            usageColorStepBox.Size = new Size(210, 26);
+            foreach (int step in usageColorSteps)
+                usageColorStepBox.Items.Add((step / 10.0).ToString("0.#", CultureInfo.CurrentCulture) + " %");
+            usageColorStepBox.SelectedIndex = Array.IndexOf(usageColorSteps,
+                AppSettings.NormalizeUsageColorStep(current.UsageColorStepTenths));
+            systemTelemetryGroup.Controls.Add(usageColorStepBox);
+
             for (int i = 0; i < 3; i++)
             {
                 int slot = i;
-                int y = 146 + (i * 78);
+                int y = 211 + (i * 78);
 
                 freeSpaceEnabledCheckBoxes[i] = new CheckBox();
                 freeSpaceEnabledCheckBoxes[i].AutoSize = false;
@@ -2926,7 +3039,7 @@ namespace OffNet
 
             systemTelemetryHintLabel = new Label();
             systemTelemetryHintLabel.AutoSize = false;
-            systemTelemetryHintLabel.Location = new Point(16, 388);
+            systemTelemetryHintLabel.Location = new Point(16, 453);
             systemTelemetryHintLabel.Size = new Size(592, 64);
             systemTelemetryGroup.Controls.Add(systemTelemetryHintLabel);
 
@@ -2935,20 +3048,20 @@ namespace OffNet
 
             confirmDeviceChangesCheckBox = new CheckBox();
             confirmDeviceChangesCheckBox.AutoSize = false;
-            confirmDeviceChangesCheckBox.Location = new Point(18, 1605);
+            confirmDeviceChangesCheckBox.Location = new Point(18, 1670);
             confirmDeviceChangesCheckBox.Size = new Size(620, 34);
             confirmDeviceChangesCheckBox.Checked = current.ConfirmDeviceStateChanges;
             Controls.Add(confirmDeviceChangesCheckBox);
 
             startupCheckBox = new CheckBox();
             startupCheckBox.AutoSize = false;
-            startupCheckBox.Location = new Point(18, 1643);
+            startupCheckBox.Location = new Point(18, 1708);
             startupCheckBox.Size = new Size(620, 34);
             startupCheckBox.Checked = startWithWindows;
             Controls.Add(startupCheckBox);
 
             defaultsButton = new Button();
-            defaultsButton.Location = new Point(16, 1687);
+            defaultsButton.Location = new Point(16, 1752);
             defaultsButton.Size = new Size(165, 32);
             defaultsButton.Click += delegate
             {
@@ -2961,6 +3074,12 @@ namespace OffNet
                 offlineActivityColor = Color.MediumPurple;
                 diskActivityColor = Color.FromArgb(0, 108, 0);
 
+                foreach (CheckBox curve in curveCheckBoxes)
+                    curve.Checked = true;
+                telemetryInlineCheckBox.Checked = false;
+                telemetryHardwareFirstCheckBox.Checked = false;
+                usageColorStepBox.SelectedIndex = Array.IndexOf(usageColorSteps,
+                    AppSettings.DefaultUsageColorStepTenths);
                 downloadStreamCheckBox.Checked = true;
                 uploadStreamCheckBox.Checked = true;
                 offlineActivityStreamCheckBox.Checked = true;
@@ -2984,10 +3103,10 @@ namespace OffNet
                 taskbarTextShadowCheckBox.Checked = true;
                 trafficOverviewCheckBox.Checked = true;
                 taskbarTrafficCheckBox.Checked = true;
-                cpuUsageCheckBox.Checked = false;
-                gpuUsageCheckBox.Checked = false;
-                ramUsageCheckBox.Checked = false;
-                vramUsageCheckBox.Checked = false;
+                cpuUsageCheckBox.Checked = AppSettings.DefaultShowHardwareUsage;
+                gpuUsageCheckBox.Checked = AppSettings.DefaultShowHardwareUsage;
+                ramUsageCheckBox.Checked = AppSettings.DefaultShowHardwareUsage;
+                vramUsageCheckBox.Checked = AppSettings.DefaultShowHardwareUsage;
                 for (int i = 0; i < 3; i++)
                 {
                     freeSpaceEnabledCheckBoxes[i].Checked = false;
@@ -3008,13 +3127,13 @@ namespace OffNet
             Controls.Add(defaultsButton);
 
             projectButton = new Button();
-            projectButton.Location = new Point(190, 1687);
+            projectButton.Location = new Point(190, 1752);
             projectButton.Size = new Size(190, 32);
             projectButton.Click += delegate { ShellHelper.OpenProjectPage(); };
             Controls.Add(projectButton);
 
             okButton = new Button();
-            okButton.Location = new Point(454, 1687);
+            okButton.Location = new Point(454, 1752);
             okButton.Size = new Size(90, 32);
             okButton.Click += delegate
             {
@@ -3027,7 +3146,7 @@ namespace OffNet
             Controls.Add(okButton);
 
             cancelButton = new Button();
-            cancelButton.Location = new Point(554, 1687);
+            cancelButton.Location = new Point(554, 1752);
             cancelButton.Size = new Size(90, 32);
             cancelButton.DialogResult = DialogResult.Cancel;
             Controls.Add(cancelButton);
@@ -3126,6 +3245,8 @@ namespace OffNet
             Control parent,
             int y,
             bool isChecked,
+            bool showCurve,
+            int series,
             bool affectsScale,
             out CheckBox scaleCheckBox,
             out Button button)
@@ -3133,20 +3254,27 @@ namespace OffNet
             CheckBox checkBox = new CheckBox();
             checkBox.AutoSize = false;
             checkBox.Location = new Point(14, y + 4);
-            checkBox.Size = new Size(265, 26);
+            checkBox.Size = new Size(212, 26);
             checkBox.Checked = isChecked;
             parent.Controls.Add(checkBox);
 
+            CheckBox curve = new CheckBox();
+            curve.Location = new Point(228, y + 4);
+            curve.Size = new Size(82, 26);
+            curve.Checked = showCurve;
+            curveCheckBoxes[series] = curve;
+            parent.Controls.Add(curve);
+
             scaleCheckBox = new CheckBox();
             scaleCheckBox.AutoSize = false;
-            scaleCheckBox.Location = new Point(286, y + 4);
-            scaleCheckBox.Size = new Size(145, 26);
+            scaleCheckBox.Location = new Point(312, y + 4);
+            scaleCheckBox.Size = new Size(170, 26);
             scaleCheckBox.Checked = affectsScale;
             parent.Controls.Add(scaleCheckBox);
 
             button = new Button();
-            button.Location = new Point(440, y);
-            button.Size = new Size(160, 30);
+            button.Location = new Point(490, y);
+            button.Size = new Size(110, 30);
             parent.Controls.Add(button);
 
             return checkBox;
@@ -3492,6 +3620,11 @@ namespace OffNet
             scaleUploadCheckBox.Text = Localization.T("AffectsScale");
             scaleOfflineActivityCheckBox.Text = Localization.T("AffectsScale");
             scaleDiskActivityCheckBox.Text = Localization.T("AffectsScale");
+            foreach (CheckBox curve in curveCheckBoxes)
+                curve.Text = Localization.T("ShowCurve");
+            telemetryInlineCheckBox.Text = Localization.T("TelemetryInline");
+            telemetryHardwareFirstCheckBox.Text = Localization.T("TelemetryHardwareFirst");
+            usageColorStepLabel.Text = Localization.T("UsageColorStep");
             trafficHintLabel.Text = Localization.T("TrafficOptionsHint");
 
             systemTelemetryGroup.Text = Localization.T("SystemTelemetryGroup");
@@ -3551,9 +3684,13 @@ namespace OffNet
                     : applicationThemeBox.SelectedItem.ToString();
 
             ResultSettings.ShowDownloadStream = downloadStreamCheckBox.Checked;
+            ResultSettings.ShowDownloadCurve = curveCheckBoxes[0].Checked;
             ResultSettings.ShowUploadStream = uploadStreamCheckBox.Checked;
+            ResultSettings.ShowUploadCurve = curveCheckBoxes[1].Checked;
             ResultSettings.ShowOfflineActivityStream = offlineActivityStreamCheckBox.Checked;
+            ResultSettings.ShowOfflineActivityCurve = curveCheckBoxes[2].Checked;
             ResultSettings.ShowDiskActivityStream = diskActivityStreamCheckBox.Checked;
+            ResultSettings.ShowDiskActivityCurve = curveCheckBoxes[3].Checked;
             ResultSettings.ScaleDownloadStream = scaleDownloadCheckBox.Checked;
             ResultSettings.ScaleUploadStream = scaleUploadCheckBox.Checked;
             ResultSettings.ScaleOfflineActivityStream = scaleOfflineActivityCheckBox.Checked;
@@ -3564,6 +3701,10 @@ namespace OffNet
             ResultSettings.OfflineActivityColorArgb = offlineActivityColor.ToArgb();
             ResultSettings.DiskActivityColorArgb = diskActivityColor.ToArgb();
 
+            ResultSettings.TelemetryInline = telemetryInlineCheckBox.Checked;
+            ResultSettings.TelemetryHardwareFirst = telemetryHardwareFirstCheckBox.Checked;
+            ResultSettings.UsageColorStepTenths = usageColorStepBox.SelectedIndex >= 0
+                ? usageColorSteps[usageColorStepBox.SelectedIndex] : AppSettings.DefaultUsageColorStepTenths;
             ResultSettings.ShowCpuUsage = cpuUsageCheckBox.Checked;
             ResultSettings.ShowGpuUsage = gpuUsageCheckBox.Checked;
             ResultSettings.ShowRamUsage = ramUsageCheckBox.Checked;
@@ -4948,65 +5089,246 @@ namespace OffNet
         }
     }
 
-    internal static class SystemTelemetryFormatter
+    internal sealed class MeterReadout
     {
-        internal static List<string> BuildCompactItems(
-            AppSettings settings,
-            SystemTelemetrySnapshot snapshot)
+        internal readonly string Text;
+        internal readonly Color TextColor;
+        internal readonly Color? MarkerColor;
+        internal readonly string MarkerSymbol;
+
+        internal MeterReadout(string text, Color textColor, Color? markerColor, string markerSymbol = null)
         {
-            List<string> parts = new List<string>();
+            Text = text;
+            TextColor = textColor;
+            MarkerColor = markerColor;
+            MarkerSymbol = markerSymbol;
+        }
+    }
 
-            if (settings == null || snapshot == null)
-                return parts;
+    internal static class MeterReadoutRenderer
+    {
+        private const TextFormatFlags Flags = TextFormatFlags.SingleLine |
+            TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix |
+            TextFormatFlags.VerticalCenter | TextFormatFlags.PreserveGraphicsClipping;
 
-            if (settings.ShowCpuUsage)
-                parts.Add("CPU " + FormatPercent(snapshot.CpuPercent));
-            if (settings.ShowGpuUsage)
-                parts.Add("GPU " + FormatPercent(snapshot.GpuPercent));
-            if (settings.ShowRamUsage)
-                parts.Add("RAM " + FormatPercent(snapshot.RamPercent));
-            if (settings.ShowVramUsage)
-                parts.Add("VRAM " + FormatPercent(snapshot.VramPercent));
-
-            foreach (FreeSpaceValue drive in snapshot.FreeSpace)
-            {
-                string label =
-                    String.IsNullOrWhiteSpace(drive.DrivePath)
-                        ? "?"
-                        : drive.DrivePath.TrimEnd('\\', '/');
-
-                if (drive.Available)
-                {
-                    parts.Add(
-                        label +
-                        " " +
-                        drive.Value.ToString(
-                            drive.Value >= 100.0 ? "0" : "0.0",
-                            CultureInfo.CurrentCulture) +
-                        drive.Unit);
-                }
-                else
-                {
-                    parts.Add(label + " " + Localization.T("Unavailable"));
-                }
-            }
-
-            return parts;
+        private static int MarkerSlotWidth(Graphics graphics, Font font)
+        {
+            return Math.Max(10, (int)Math.Ceiling(font.GetHeight(graphics)) + 1);
         }
 
-        internal static string BuildCompactText(
-            AppSettings settings,
-            SystemTelemetrySnapshot snapshot)
+        internal static int Measure(Graphics graphics, Font font, MeterReadout item)
         {
-            return String.Join(
-                "   ",
-                BuildCompactItems(settings, snapshot).ToArray());
+            if (item == null) return 0;
+            return TextRenderer.MeasureText(graphics, item.Text, font,
+                new Size(32767, 32767), Flags).Width +
+                (item.MarkerColor.HasValue ? MarkerSlotWidth(graphics, font) : 0) + 4;
+        }
+
+        internal static bool Fits(Graphics graphics, Font font, List<MeterReadout> items,
+            int width, bool proportional = false)
+        {
+            if (items.Count == 0) return true;
+            if (proportional)
+            {
+                int total = 0;
+                foreach (MeterReadout item in items) total += Measure(graphics, font, item);
+                return total <= width;
+            }
+            int cellWidth = width / items.Count;
+            foreach (MeterReadout item in items)
+                if (Measure(graphics, font, item) > cellWidth) return false;
+            return true;
+        }
+
+        // All edges are cumulative integers; cells exactly cover the row without overlap.
+        // When short of space, shrink in proportion to the actual measured text width.
+        internal static int[] AllocateCellEdges(int width, int[] preferredWidths)
+        {
+            int[] edges = new int[preferredWidths.Length + 1];
+            if (width <= 0 || preferredWidths.Length == 0) return edges;
+            long total = 0;
+            foreach (int preferred in preferredWidths) total += Math.Max(1, preferred);
+            long used = 0;
+            for (int i = 0; i < preferredWidths.Length; i++)
+            {
+                used += Math.Max(1, preferredWidths[i]);
+                edges[i + 1] = total <= width
+                    ? (int)used + (int)((long)(width - total) * (i + 1) / preferredWidths.Length)
+                    : (int)(used * width / total);
+            }
+            return edges;
+        }
+
+        internal static void DrawRow(Graphics graphics, Font font, List<MeterReadout> items,
+            Rectangle bounds, Color shadow, bool drawShadow, bool proportional = false,
+            int[] sharedOffsets = null)
+        {
+            if (bounds.Width <= 0 || bounds.Height <= 0 || items.Count == 0) return;
+
+            int[] edges = null;
+            if (proportional)
+            {
+                int[] widths = new int[items.Count];
+                for (int i = 0; i < items.Count; i++) widths[i] = Measure(graphics, font, items[i]);
+                edges = AllocateCellEdges(bounds.Width, widths);
+            }
+
+            for (int i = 0; i < items.Count; i++)
+            {
+                MeterReadout item = items[i];
+                if (item == null) continue;
+                int x = bounds.Left + (edges == null ? bounds.Width * i / items.Count : edges[i]);
+                int right = bounds.Left + (edges == null ? bounds.Width * (i + 1) / items.Count : edges[i + 1]);
+                Rectangle cell = new Rectangle(x, bounds.Top, right - x, bounds.Height);
+                if (cell.Width < 4) continue;
+
+                System.Drawing.Drawing2D.GraphicsState state = graphics.Save();
+                try
+                {
+                    graphics.SetClip(cell, System.Drawing.Drawing2D.CombineMode.Intersect);
+                    int markerWidth = item.MarkerColor.HasValue ? MarkerSlotWidth(graphics, font) : 0;
+                    int textWidth = Math.Min(cell.Width - 2 - markerWidth,
+                        Measure(graphics, font, item) - markerWidth - 2);
+                    if (textWidth <= 0) continue;
+                    int offset = sharedOffsets != null ? sharedOffsets[i] :
+                        Math.Max(1, (cell.Width - markerWidth - textWidth) / 2);
+                    textWidth = Math.Min(textWidth, cell.Width - offset - markerWidth - 1);
+                    if (textWidth <= 0) continue;
+                    int start = cell.Left + offset;
+                    if (item.MarkerColor.HasValue)
+                    {
+                        if (!String.IsNullOrEmpty(item.MarkerSymbol))
+                        {
+                            Rectangle marker = new Rectangle(start, cell.Top, markerWidth - 1, cell.Height);
+                            TextFormatFlags markerFlags = Flags | TextFormatFlags.HorizontalCenter;
+                            if (drawShadow)
+                            {
+                                Rectangle shiftedMarker = marker;
+                                shiftedMarker.Offset(1, 1);
+                                TextRenderer.DrawText(graphics, item.MarkerSymbol, font, shiftedMarker, shadow, markerFlags);
+                            }
+                            TextRenderer.DrawText(graphics, item.MarkerSymbol, font, marker, item.MarkerColor.Value, markerFlags);
+                        }
+                        else
+                        {
+                            int square = Math.Min(7, Math.Max(3, cell.Height - 4));
+                            int markerY = cell.Top + (cell.Height - square) / 2;
+                            using (SolidBrush brush = new SolidBrush(item.MarkerColor.Value))
+                                graphics.FillRectangle(brush, start + (markerWidth - square) / 2, markerY, square, square);
+                        }
+                    }
+                    Rectangle text = new Rectangle(start + markerWidth, cell.Top,
+                        textWidth, cell.Height);
+                    TextFormatFlags flags = Flags | TextFormatFlags.EndEllipsis;
+                    if (drawShadow)
+                    {
+                        Rectangle shifted = text;
+                        shifted.Offset(1, 1);
+                        TextRenderer.DrawText(graphics, item.Text, font, shifted, shadow, flags);
+                    }
+                    TextRenderer.DrawText(graphics, item.Text, font, text, item.TextColor, flags);
+                }
+                finally { graphics.Restore(state); }
+            }
+        }
+    }
+
+    internal static class SystemTelemetryFormatter
+    {
+        private sealed class UsagePalette
+        {
+            internal readonly int StepTenths;
+            internal readonly Color[] Colors;
+
+            internal UsagePalette(int stepTenths)
+            {
+                StepTenths = stepTenths;
+                Colors = new Color[1000 / stepTenths + 1];
+                for (int i = 0; i < Colors.Length; i++)
+                    Colors[i] = InterpolateUsageColor(i * stepTenths / 10.0);
+            }
+        }
+
+        // Lazily keep just the current palette; no per-paint interpolation or
+        // extra sampling. Each palette is immutable and shared by both views.
+        private static volatile UsagePalette usagePalette;
+
+        internal static Color UsageColor(double? value, int stepTenths = AppSettings.DefaultUsageColorStepTenths)
+        {
+            if (!value.HasValue || Double.IsNaN(value.Value) || Double.IsInfinity(value.Value))
+                return Color.Gray;
+            stepTenths = AppSettings.NormalizeUsageColorStep(stepTenths);
+            UsagePalette palette = usagePalette;
+            if (palette == null || palette.StepTenths != stepTenths)
+            {
+                palette = new UsagePalette(stepTenths);
+                usagePalette = palette;
+            }
+            double load = Math.Max(0.0, Math.Min(100.0, value.Value));
+            int index = (int)Math.Round(load * 10.0 / stepTenths, MidpointRounding.AwayFromZero);
+            return palette.Colors[Math.Min(palette.Colors.Length - 1, index)];
+        }
+
+        private static Color InterpolateUsageColor(double load)
+        {
+            // Piecewise-linear RGB gradient, preserving 10/40/70/95% anchor colors.
+            if (load <= 10.0)
+                return BlendUsageColor(Color.FromArgb(0, 176, 80), Color.LimeGreen, load / 10.0);
+            if (load <= 40.0)
+                return BlendUsageColor(Color.LimeGreen, Color.Gold, (load - 10.0) / 30.0);
+            if (load <= 70.0)
+                return BlendUsageColor(Color.Gold, Color.DarkOrange, (load - 40.0) / 30.0);
+            if (load <= 95.0)
+                return BlendUsageColor(Color.DarkOrange, Color.Red, (load - 70.0) / 25.0);
+            return BlendUsageColor(Color.Red, Color.FromArgb(224, 0, 0), (load - 95.0) / 5.0);
+        }
+
+        private static Color BlendUsageColor(Color start, Color end, double amount)
+        {
+            return Color.FromArgb(
+                (int)Math.Round(start.R + (end.R - start.R) * amount, MidpointRounding.AwayFromZero),
+                (int)Math.Round(start.G + (end.G - start.G) * amount, MidpointRounding.AwayFromZero),
+                (int)Math.Round(start.B + (end.B - start.B) * amount, MidpointRounding.AwayFromZero));
+        }
+
+        private static MeterReadout Usage(string name, double? value, Color color, int stepTenths)
+        {
+            return new MeterReadout(name + " " + FormatPercent(value), color, UsageColor(value, stepTenths));
+        }
+
+        internal static List<MeterReadout> BuildReadouts(
+            AppSettings settings, SystemTelemetrySnapshot snapshot, bool includeDrives)
+        {
+            List<MeterReadout> items = new List<MeterReadout>();
+            if (settings == null || snapshot == null) return items;
+            Color color = Color.FromArgb(settings.SystemTelemetryTextColorArgb);
+            if (settings.ShowCpuUsage) items.Add(Usage("CPU", snapshot.CpuPercent, color, settings.UsageColorStepTenths));
+            if (settings.ShowGpuUsage) items.Add(Usage("GPU", snapshot.GpuPercent, color, settings.UsageColorStepTenths));
+            if (settings.ShowRamUsage) items.Add(Usage("RAM", snapshot.RamPercent, color, settings.UsageColorStepTenths));
+            if (settings.ShowVramUsage) items.Add(Usage("VRAM", snapshot.VramPercent, color, settings.UsageColorStepTenths));
+
+            if (includeDrives)
+            {
+                foreach (FreeSpaceValue drive in snapshot.FreeSpace)
+                {
+                    if (drive.Slot < 0 || drive.Slot >= 3 ||
+                        !settings.FreeSpaceDriveEnabled[drive.Slot]) continue;
+                    string label = String.IsNullOrWhiteSpace(drive.DrivePath)
+                        ? "?" : drive.DrivePath.TrimEnd('\\', '/');
+                    string value = drive.Available
+                        ? drive.Value.ToString(drive.Value >= 100.0 ? "0" : "0.0",
+                            CultureInfo.CurrentCulture) + " " + drive.Unit
+                        : Localization.T("Unavailable");
+                    items.Add(new MeterReadout(label + " " + value, color, null));
+                }
+            }
+            return items;
         }
 
         internal static string FormatPercent(
             double? value)
         {
-            if (!value.HasValue)
+            if (!value.HasValue || Double.IsNaN(value.Value) || Double.IsInfinity(value.Value))
                 return Localization.T("Unavailable");
 
             return
@@ -5014,6 +5336,23 @@ namespace OffNet
                     "0.0",
                     CultureInfo.CurrentCulture) +
                 "%";
+        }
+    }
+
+    internal static class StatisticsPopupLayout
+    {
+        internal const int PanelWidth = 430;
+        internal const int ContentInset = 10;
+        internal static Rectangle HeaderBounds(int width)
+        {
+            return new Rectangle(ContentInset, 6, Math.Max(1, width - ContentInset * 2), 21);
+        }
+
+        internal static void DrawBorder(Graphics graphics, Rectangle bounds, Color color)
+        {
+            using (Pen border = new Pen(color))
+                graphics.DrawRectangle(border, 0, 0, Math.Max(0, bounds.Width - 1),
+                    Math.Max(0, bounds.Height - 1));
         }
     }
 
@@ -5059,12 +5398,12 @@ namespace OffNet
                     lines++;
             }
 
-            Size =
-                new Size(
-                    360,
-                    Math.Max(
-                        48,
-                        12 + (lines * 21)));
+            // Match the traffic overview's outer width, including after option/theme changes.
+            MinimumSize = Size.Empty;
+            MaximumSize = Size.Empty;
+            Size = new Size(StatisticsPopupLayout.PanelWidth, Math.Max(48, 12 + (lines * 21)));
+            MinimumSize = Size;
+            MaximumSize = Size;
 
             Invalidate();
         }
@@ -5082,16 +5421,7 @@ namespace OffNet
             Rectangle bounds =
                 ClientRectangle;
 
-            using (Pen border =
-                new Pen(palette.Border))
-            {
-                e.Graphics.DrawRectangle(
-                    border,
-                    0,
-                    0,
-                    Math.Max(0, bounds.Width - 1),
-                    Math.Max(0, bounds.Height - 1));
-            }
+            StatisticsPopupLayout.DrawBorder(e.Graphics, bounds, palette.Border);
 
             int y = 6;
 
@@ -5105,11 +5435,7 @@ namespace OffNet
                     Localization.T(
                         "SystemTelemetryGroup"),
                     titleFont,
-                    new Rectangle(
-                        8,
-                        y,
-                        Math.Max(20, Width - 16),
-                        18),
+                    StatisticsPopupLayout.HeaderBounds(Width),
                     palette.Text,
                     TextFormatFlags.Left |
                     TextFormatFlags.VerticalCenter |
@@ -5126,26 +5452,25 @@ namespace OffNet
                 settings.ShowRamUsage ||
                 settings.ShowVramUsage)
             {
-                List<string> usageItems =
-                    BuildUsageItems(settings, snapshot);
-
-                DrawCenteredItems(
-                    e.Graphics,
-                    usageItems,
-                    Font,
-                    new Rectangle(
-                        8,
-                        y,
-                        Math.Max(20, Width - 16),
-                        18),
-                    Color.FromArgb(
-                        settings.SystemTelemetryTextColorArgb));
+                List<MeterReadout> usageItems =
+                    SystemTelemetryFormatter.BuildReadouts(settings, snapshot, false);
+                Rectangle usageBounds = new Rectangle(StatisticsPopupLayout.ContentInset, y,
+                    Math.Max(1, Width - StatisticsPopupLayout.ContentInset * 2), 18);
+                using (Font compact = new Font(Font.FontFamily,
+                    MeterReadoutRenderer.Fits(e.Graphics, Font, usageItems, usageBounds.Width)
+                        ? Font.Size : 7.0f))
+                {
+                    MeterReadoutRenderer.DrawRow(e.Graphics, compact, usageItems,
+                        usageBounds, Color.Black, false);
+                }
 
                 y += 21;
             }
 
             foreach (FreeSpaceValue drive in snapshot.FreeSpace)
             {
+                if (drive.Slot < 0 || drive.Slot >= 3 ||
+                    !settings.FreeSpaceDriveEnabled[drive.Slot]) continue;
                 string driveText;
 
                 if (drive.Available)
@@ -5176,9 +5501,9 @@ namespace OffNet
                     driveText,
                     Font,
                     new Rectangle(
-                        8,
+                        StatisticsPopupLayout.ContentInset,
                         y,
-                        Math.Max(20, Width - 16),
+                        Math.Max(1, Width - StatisticsPopupLayout.ContentInset * 2),
                         18),
                     Color.FromArgb(
                         settings.SystemTelemetryTextColorArgb),
@@ -5190,57 +5515,6 @@ namespace OffNet
             }
         }
 
-        private static List<string> BuildUsageItems(
-            AppSettings settings,
-            SystemTelemetrySnapshot snapshot)
-        {
-            List<string> values = new List<string>();
-
-            if (settings.ShowCpuUsage)
-                values.Add("CPU " + SystemTelemetryFormatter.FormatPercent(snapshot.CpuPercent));
-            if (settings.ShowGpuUsage)
-                values.Add("GPU " + SystemTelemetryFormatter.FormatPercent(snapshot.GpuPercent));
-            if (settings.ShowRamUsage)
-                values.Add("RAM " + SystemTelemetryFormatter.FormatPercent(snapshot.RamPercent));
-            if (settings.ShowVramUsage)
-                values.Add("VRAM " + SystemTelemetryFormatter.FormatPercent(snapshot.VramPercent));
-
-            return values;
-        }
-
-        private static void DrawCenteredItems(
-            Graphics graphics,
-            List<string> items,
-            Font font,
-            Rectangle bounds,
-            Color color)
-        {
-            if (items == null || items.Count == 0)
-                return;
-
-            for (int i = 0; i < items.Count; i++)
-            {
-                int left = bounds.Left + (bounds.Width * i) / items.Count;
-                int right = bounds.Left + (bounds.Width * (i + 1)) / items.Count;
-                Rectangle cell = new Rectangle(
-                    left,
-                    bounds.Top,
-                    Math.Max(1, right - left),
-                    bounds.Height);
-
-                TextRenderer.DrawText(
-                    graphics,
-                    items[i],
-                    font,
-                    cell,
-                    color,
-                    TextFormatFlags.HorizontalCenter |
-                    TextFormatFlags.VerticalCenter |
-                    TextFormatFlags.SingleLine |
-                    TextFormatFlags.EndEllipsis |
-                    TextFormatFlags.NoPadding);
-            }
-        }
     }
 
     internal sealed class DiskActivityCounter : IDisposable
@@ -5417,7 +5691,6 @@ namespace OffNet
         internal double UploadMbps;
         internal double OfflineActivityMbps;
         internal double DiskActivityMbps;
-        internal bool ManagedDisabled;
     }
 
     internal sealed class TrafficCounterSnapshot
@@ -5533,12 +5806,13 @@ namespace OffNet
             {
                 previousCounters.Clear();
                 lastSampleUtc = DateTime.MinValue;
+                nextSelectorRefreshUtc = DateTime.MinValue;
             }
 
             diskActivityCounter.Reset();
         }
 
-        internal void Sample(HashSet<string> managedDeviceIds, bool managedDisabled)
+        internal void Sample(HashSet<string> managedDeviceIds)
         {
             try
             {
@@ -5618,8 +5892,6 @@ namespace OffNet
                         if (String.IsNullOrWhiteSpace(normalizedId))
                             normalizedId = networkInterface.Id;
 
-                        seen.Add(normalizedId);
-
                         long bytesReceived;
                         long bytesSent;
 
@@ -5630,6 +5902,7 @@ namespace OffNet
 
                             bytesReceived = statistics.BytesReceived;
                             bytesSent = statistics.BytesSent;
+                            seen.Add(normalizedId);
                         }
                         catch
                         {
@@ -5650,6 +5923,12 @@ namespace OffNet
                                     BytesReceived = bytesReceived,
                                     BytesSent = bytesSent
                                 };
+                        }
+
+                        if (networkInterface.OperationalStatus != OperationalStatus.Up)
+                        {
+                            lock (sync) previousCounters.Remove(normalizedId);
+                            continue;
                         }
 
                         if (elapsedSeconds <= 0.0 ||
@@ -5685,13 +5964,9 @@ namespace OffNet
                             if (showUpload)
                                 uploadBytes += sentDelta;
                         }
-                        else if (showOffline &&
-                                 managedDisabled &&
-                                 networkInterface.OperationalStatus ==
-                                 OperationalStatus.Up)
+                        else if (showOffline)
                         {
-                            // Offline activity deliberately combines RX + TX on
-                            // adapters that OffNet did not disable.
+                            // Combine RX + TX on unmanaged adapters in every state.
                             offlineBytes +=
                                 receivedDelta +
                                 sentDelta;
@@ -5754,9 +6029,6 @@ namespace OffNet
                             ? diskMbps
                             : 0.0;
 
-                    sample.ManagedDisabled =
-                        managedDisabled;
-
                     samples.Add(sample);
                     TrimHistory(now);
                 }
@@ -5783,7 +6055,6 @@ namespace OffNet
                     cloned.UploadMbps = sample.UploadMbps;
                     cloned.OfflineActivityMbps = sample.OfflineActivityMbps;
                     cloned.DiskActivityMbps = sample.DiskActivityMbps;
-                    cloned.ManagedDisabled = sample.ManagedDisabled;
                     copy.Add(cloned);
                 }
 
@@ -5960,9 +6231,10 @@ namespace OffNet
             monitor = trafficMonitor;
             settings = appSettings.Clone();
 
-            Size = new Size(430, 210);
-            MinimumSize = new Size(430, 210);
-            MaximumSize = new Size(430, 210);
+            Size = new Size(StatisticsPopupLayout.PanelWidth, 210);
+            MinimumSize = new Size(StatisticsPopupLayout.PanelWidth, 210);
+            MaximumSize = new Size(StatisticsPopupLayout.PanelWidth, 210);
+            UpdateGraphSize();
             Margin = new Padding(0);
             StatisticsThemePalette palette =
                 StatisticsThemePalette.FromName(settings.StatisticsTheme);
@@ -5980,6 +6252,7 @@ namespace OffNet
         {
             settings = appSettings.Clone();
             scaleState.Reset();
+            UpdateGraphSize();
             StatisticsThemePalette palette =
                 StatisticsThemePalette.FromName(settings.StatisticsTheme);
             BackColor = palette.Background;
@@ -6001,6 +6274,7 @@ namespace OffNet
                     settings.StatisticsTheme);
 
             e.Graphics.Clear(palette.Background);
+            StatisticsPopupLayout.DrawBorder(e.Graphics, bounds, palette.Border);
 
             using (Font titleFont =
                 new Font(Font, FontStyle.Bold))
@@ -6012,11 +6286,7 @@ namespace OffNet
                         FormatHistoryDuration(
                             settings.TrafficHistorySeconds)),
                     titleFont,
-                    new Rectangle(
-                        10,
-                        7,
-                        bounds.Width - 20,
-                        22),
+                    StatisticsPopupLayout.HeaderBounds(bounds.Width),
                     ForeColor,
                     TextFormatFlags.Left |
                     TextFormatFlags.VerticalCenter |
@@ -6092,8 +6362,7 @@ namespace OffNet
                     legendWidth - 8,
                     offlineColor,
                     Localization.T("TrafficOfflineActivity"),
-                    current == null ||
-                    !current.ManagedDisabled
+                    current == null
                         ? 0.0
                         : current.OfflineActivityMbps);
 
@@ -6115,6 +6384,9 @@ namespace OffNet
 
                 legendIndex++;
             }
+
+            if (!settings.HasVisibleCurves)
+                return;
 
             int plotTop =
                 58 +
@@ -6171,7 +6443,7 @@ namespace OffNet
                         settings.TrafficScaleRefreshSeconds,
                         settings);
 
-                if (settings.ShowDownloadStream)
+                if (settings.IsCurveVisible(0))
                 {
                     DrawCurve(
                         e.Graphics,
@@ -6183,7 +6455,7 @@ namespace OffNet
                         settings.TrafficHistorySeconds);
                 }
 
-                if (settings.ShowUploadStream)
+                if (settings.IsCurveVisible(1))
                 {
                     DrawCurve(
                         e.Graphics,
@@ -6195,7 +6467,7 @@ namespace OffNet
                         settings.TrafficHistorySeconds);
                 }
 
-                if (settings.ShowOfflineActivityStream)
+                if (settings.IsCurveVisible(2))
                 {
                     DrawCurve(
                         e.Graphics,
@@ -6207,7 +6479,7 @@ namespace OffNet
                         settings.TrafficHistorySeconds);
                 }
 
-                if (settings.ShowDiskActivityStream)
+                if (settings.IsCurveVisible(3))
                 {
                     DrawCurve(
                         e.Graphics,
@@ -6276,6 +6548,17 @@ namespace OffNet
                 TextFormatFlags.Right);
         }
 
+        private void UpdateGraphSize()
+        {
+            int height = settings.HasVisibleCurves ? 210 :
+                (GetVisibleStreamCount() > 2 ? 86 : 64);
+            MinimumSize = Size.Empty;
+            MaximumSize = Size.Empty;
+            Size = new Size(StatisticsPopupLayout.PanelWidth, height);
+            MinimumSize = Size;
+            MaximumSize = Size;
+        }
+
         private int GetVisibleStreamCount()
         {
             int count = 0;
@@ -6309,24 +6592,22 @@ namespace OffNet
                 graphics.FillRectangle(brush, x, y + 4, 10, 10);
             }
 
-            string text =
-                label + " " +
-                value.ToString(value < 10.0 ? "0.00" : "0.0", CultureInfo.CurrentCulture) +
-                " Mbit/s";
-
-            TextRenderer.DrawText(
-                graphics,
-                text,
-                Font,
-                new Rectangle(
-                    x + 15,
-                    y,
-                    Math.Max(30, width - 15),
-                    20),
-                ForeColor,
-                TextFormatFlags.Left |
-                TextFormatFlags.VerticalCenter |
-                TextFormatFlags.EndEllipsis);
+            string rate = value.ToString("0.00", CultureInfo.CurrentCulture) + " Mbit/s";
+            TextFormatFlags flags = TextFormatFlags.SingleLine |
+                TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding |
+                TextFormatFlags.EndEllipsis;
+            using (Font legendFont = new Font(Font.FontFamily,
+                settings.HasVisibleCurves ? Font.Size : Font.Size + 1.0f))
+            {
+                int rateWidth = Math.Min(width - 18,
+                    TextRenderer.MeasureText(graphics, rate, legendFont).Width + 3);
+                TextRenderer.DrawText(graphics, label, legendFont,
+                    new Rectangle(x + 15, y, Math.Max(1, width - rateWidth - 18), 20),
+                    ForeColor, flags | TextFormatFlags.Left);
+                TextRenderer.DrawText(graphics, rate, legendFont,
+                    new Rectangle(x + width - rateWidth, y, rateWidth, 20),
+                    ForeColor, flags | TextFormatFlags.Right);
+            }
         }
 
         private static string FormatHistoryDuration(int seconds)
@@ -6373,26 +6654,12 @@ namespace OffNet
 
                 foreach (TrafficSample sample in samples)
                 {
-                    // The third curve is deliberately visible only during periods
-                    // in which all OffNet-managed adapters were disabled.
-                    if (series == 2 && !sample.ManagedDisabled)
-                    {
-                        DrawPointSegment(graphics, pen, points);
-                        points.Clear();
-                        continue;
-                    }
-
                     double ageFraction =
                         (sample.TimestampUtc - windowStart).TotalSeconds /
                         Math.Max(1.0, (end - windowStart).TotalSeconds);
 
                     if (ageFraction < 0.0 || ageFraction > 1.0)
                     {
-                        if (series == 2)
-                        {
-                            DrawPointSegment(graphics, pen, points);
-                            points.Clear();
-                        }
                         continue;
                     }
 
@@ -6458,13 +6725,7 @@ namespace OffNet
 
         private static string FormatRate(double value)
         {
-            if (value < 1.0)
-                return value.ToString("0.0", CultureInfo.CurrentCulture);
-
-            if (value < 10.0)
-                return value.ToString("0.0", CultureInfo.CurrentCulture);
-
-            return value.ToString("0", CultureInfo.CurrentCulture);
+            return value.ToString("0.##", CultureInfo.CurrentCulture);
         }
     }
 
@@ -6518,6 +6779,7 @@ namespace OffNet
         private readonly System.Windows.Forms.Timer positionTimer;
         private AppSettings settings;
         private TrayState currentState = TrayState.Yellow;
+        private int cachedInlineMinimumWidth = -1;
 
         // An unusual chroma-key color keeps the entire background transparent,
         // so the real Windows taskbar (solid, accent, acrylic, light or dark)
@@ -6583,14 +6845,17 @@ namespace OffNet
         internal void UpdateSettings(AppSettings appSettings)
         {
             settings = appSettings.Clone();
+            cachedInlineMinimumWidth = -1;
             scaleState.Reset();
+            if (Visible) RepositionToTaskbar();
             Invalidate();
         }
 
         internal void SetTrayState(TrayState state)
         {
+            if (currentState == state) return;
             currentState = state;
-            Invalidate();
+            if (Visible) Invalidate();
         }
 
         internal void SetMeterVisible(bool visible)
@@ -6653,6 +6918,47 @@ namespace OffNet
             }
         }
 
+        private int GetInlineMinimumWidth()
+        {
+            if (!settings.TelemetryInline) return 0;
+            if (cachedInlineMinimumWidth >= 0) return cachedInlineMinimumWidth;
+
+            List<MeterReadout> examples = new List<MeterReadout>();
+            string[] symbols = { "▼", "▲", "◆", "■" };
+            bool[] streams = { settings.ShowDownloadStream, settings.ShowUploadStream,
+                settings.ShowOfflineActivityStream, settings.ShowDiskActivityStream };
+            for (int i = 0; i < streams.Length; i++)
+                if (streams[i])
+                    examples.Add(new MeterReadout(FormatCurrentRate(999.99), Color.White, Color.White, symbols[i]));
+
+            int trafficCount = examples.Count;
+            string[] labels = { "CPU", "GPU", "RAM", "VRAM" };
+            bool[] usage = { settings.ShowCpuUsage, settings.ShowGpuUsage,
+                settings.ShowRamUsage, settings.ShowVramUsage };
+            for (int i = 0; i < usage.Length; i++)
+                if (usage[i])
+                    examples.Add(new MeterReadout(labels[i] + " " +
+                        100.0.ToString("0.0", CultureInfo.CurrentCulture) + "%", Color.White, Color.Green));
+            for (int i = 0; i < 3; i++)
+                if (settings.FreeSpaceDriveEnabled[i])
+                    examples.Add(new MeterReadout("C: 9999 " + settings.FreeSpaceDriveUnit[i], Color.White, null));
+
+            // Only auto-expand when both groups are actually enabled.
+            if (trafficCount == 0 || examples.Count == trafficCount)
+                return cachedInlineMinimumWidth = 0;
+
+            int required = 4;
+            using (Font font = CreateTaskbarFont(8.5f))
+            {
+                foreach (MeterReadout example in examples)
+                    required += TextRenderer.MeasureText(example.Text, font,
+                        new Size(32767, 32767), TextFormatFlags.SingleLine |
+                        TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width +
+                        (example.MarkerColor.HasValue ? Math.Max(10, font.Height + 1) : 0) + 4;
+            }
+            return cachedInlineMinimumWidth = Math.Min(720, required);
+        }
+
         private void RepositionToTaskbar()
         {
             try
@@ -6684,7 +6990,7 @@ namespace OffNet
                 if (horizontal)
                 {
                     int desiredHeight =
-                        Math.Max(34, Math.Min(56, taskbarHeight - 2));
+                        Math.Max(1, Math.Min(56, taskbarHeight - 2));
 
                     int desiredWidth =
                         Math.Max(
@@ -6692,6 +6998,7 @@ namespace OffNet
                             Math.Min(
                                 720,
                                 settings.TaskbarMeterWidth));
+                    desiredWidth = Math.Max(desiredWidth, GetInlineMinimumWidth());
 
                     // Never allow the optional overlay to become wider than the
                     // taskbar can reasonably accommodate.
@@ -6783,10 +7090,11 @@ namespace OffNet
                 {
                     // Fallback for a Windows 10 vertical taskbar. The meter stays
                     // adjacent to the taskbar so the graph remains readable.
-                    int desiredWidth = 270;
                     int desiredHeight = 48;
                     Rectangle primary =
                         Screen.PrimaryScreen.Bounds;
+                    int desiredWidth = Math.Min(Math.Max(270, GetInlineMinimumWidth()),
+                        Math.Max(1, primary.Width - taskbarWidth - 4));
 
                     bool taskbarOnLeft =
                         taskbarRect.Left <= primary.Left + 2;
@@ -6819,420 +7127,219 @@ namespace OffNet
         protected override void OnPaint(PaintEventArgs e)
         {
             e.Graphics.Clear(transparencyColor);
-            e.Graphics.SmoothingMode =
-                System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
 
-            List<TrafficSample> snapshot =
-                monitor.GetSnapshot();
+            List<TrafficSample> snapshot = monitor.GetSnapshot();
+            TrafficSample current = snapshot.Count > 0 ? snapshot[snapshot.Count - 1] : null;
+            Color[] colors = {
+                Color.FromArgb(settings.DownloadColorArgb),
+                Color.FromArgb(settings.UploadColorArgb),
+                Color.FromArgb(settings.OfflineActivityColorArgb),
+                Color.FromArgb(settings.DiskActivityColorArgb)
+            };
+            bool[] visible = { settings.ShowDownloadStream, settings.ShowUploadStream,
+                settings.ShowOfflineActivityStream, settings.ShowDiskActivityStream };
+            string[] symbols = { "▼", "▲", "◆", "■" };
+            double[] values = {
+                current == null ? 0.0 : current.DownloadMbps,
+                current == null ? 0.0 : current.UploadMbps,
+                current == null ? 0.0 : current.OfflineActivityMbps,
+                current == null ? 0.0 : current.DiskActivityMbps
+            };
+            List<MeterReadout> traffic = new List<MeterReadout>();
+            MeterReadout[] trafficSlots = new MeterReadout[4];
+            for (int i = 0; i < visible.Length; i++)
+                if (visible[i])
+                {
+                    MeterReadout item = new MeterReadout(FormatCurrentRate(values[i]), colors[i], colors[i], symbols[i]);
+                    trafficSlots[i] = item;
+                    traffic.Add(item);
+                }
 
-            TrafficSample current =
-                snapshot.Count > 0
-                    ? snapshot[snapshot.Count - 1]
-                    : null;
+            List<MeterReadout> hardware = SystemTelemetryFormatter.BuildReadouts(settings,
+                systemTelemetryMonitor == null ? null : systemTelemetryMonitor.GetSnapshot(), true);
+            List<MeterReadout> combined = CombineReadouts(traffic, hardware, settings.TelemetryHardwareFirst);
 
-            double download =
-                current == null
-                    ? 0.0
-                    : current.DownloadMbps;
+            bool graphVisible = settings.HasVisibleCurves;
+            Rectangle area = new Rectangle(2, 1, Math.Max(1, Width - 4), Math.Max(1, Height - 2));
+            Color shadow = Color.FromArgb(settings.TaskbarShadowColorArgb);
 
-            double upload =
-                current == null
-                    ? 0.0
-                    : current.UploadMbps;
+            // Inline is a user-selected layout, not a width-dependent suggestion.
+            // If available pixels are limited, fit the fonts and size each cell
+            // proportionally instead of silently reverting to stacked mode.
+            bool inline = UseInlineLayout(settings.TelemetryInline, traffic.Count, hardware.Count);
+            bool mixedInline = settings.TelemetryInline && traffic.Count > 0 && hardware.Count > 0;
 
-            double offline =
-                current == null ||
-                !current.ManagedDisabled
-                    ? 0.0
-                    : current.OfflineActivityMbps;
+            int rows = inline ? (combined.Count > 0 ? 1 : 0) : 2;
+            int graphHeight = graphVisible ? Math.Min(area.Height / 2,
+                rows == 2 ? Math.Max(8, area.Height / 3) : Math.Max(10, area.Height / 2)) : 0;
+            int textHeight = Math.Max(0, area.Height - graphHeight);
+            int firstHeight = rows == 0 ? 0 : textHeight / rows;
+            int graphY = area.Top + firstHeight;
 
-            double disk =
-                current == null
-                    ? 0.0
-                    : current.DiskActivityMbps;
-
-            Color downloadColor =
-                Color.FromArgb(
-                    settings.DownloadColorArgb);
-
-            Color uploadColor =
-                Color.FromArgb(
-                    settings.UploadColorArgb);
-
-            Color offlineColor =
-                Color.FromArgb(
-                    settings.OfflineActivityColorArgb);
-
-            Color diskColor =
-                Color.FromArgb(
-                    settings.DiskActivityColorArgb);
-            Color shadowColor =
-                Color.FromArgb(
-                    settings.TaskbarShadowColorArgb);
-
-            int rightEdge = Width - 4;
-
-            int valueRowHeight =
-                Math.Max(
-                    17,
-                    Math.Min(
-                        21,
-                        Height / 2));
-
-            int graphTop =
-                Math.Min(
-                    Height - 13,
-                    valueRowHeight);
-
-            SystemTelemetrySnapshot systemSnapshot =
-                systemTelemetryMonitor == null
-                    ? null
-                    : systemTelemetryMonitor.GetSnapshot();
-
-            List<string> systemItems =
-                SystemTelemetryFormatter.BuildCompactItems(
-                    settings,
-                    systemSnapshot);
-
-            int systemLineHeight =
-                systemItems.Count == 0
-                    ? 0
-                    : 11;
-
-            Rectangle graph =
-                new Rectangle(
-                    3,
-                    graphTop,
-                    Math.Max(
-                        60,
-                        rightEdge - 4),
-                    Math.Max(
-                        6,
-                        Height -
-                        graphTop -
-                        3 -
-                        systemLineHeight));
-
-            float valueFontSize =
-                Height <= 40
-                    ? 8.0f
-                    : 8.7f;
-
-            using (Font valueFont =
-                CreateTaskbarFont(valueFontSize))
-            using (Font scaleFont =
-                CreateTaskbarFont(
-                    Math.Max(
-                        7.0f,
-                        valueFontSize - 1.1f)))
+            if (inline)
             {
-                int valuesWidth =
-                    Math.Max(
-                        150,
-                        rightEdge - 2);
+                if (rows > 0)
+                    DrawFittedRow(e.Graphics, combined, new Rectangle(area.Left, area.Top,
+                        area.Width, firstHeight), shadow, graphVisible, mixedInline);
+            }
+            else
+            {
+                List<MeterReadout> top;
+                List<MeterReadout> bottom;
+                BuildStackedColumns(trafficSlots, hardware, new bool[] { settings.ShowCpuUsage,
+                    settings.ShowGpuUsage, settings.ShowRamUsage, settings.ShowVramUsage }, out top, out bottom);
+                Rectangle topArea = new Rectangle(area.Left, area.Top, area.Width, firstHeight);
+                Rectangle bottomArea = new Rectangle(area.Left, graphY + graphHeight, area.Width,
+                    Math.Max(0, area.Bottom - graphY - graphHeight));
+                DrawAlignedRows(e.Graphics, top, bottom, topArea, bottomArea, shadow, graphVisible);
+            }
 
-                int visibleCount =
-                    Math.Max(
-                        1,
-                        GetVisibleStreamCount());
+            if (graphVisible)
+                DrawGraphBand(e.Graphics, new Rectangle(area.Left, graphY, area.Width, graphHeight),
+                    snapshot, colors, shadow);
+        }
 
-                int cellWidth =
-                    Math.Max(
-                        74,
-                        valuesWidth /
-                        visibleCount);
+        internal static List<MeterReadout> CombineReadouts(List<MeterReadout> traffic,
+            List<MeterReadout> hardware, bool hardwareFirst)
+        {
+            List<MeterReadout> combined = new List<MeterReadout>(hardwareFirst ? hardware : traffic);
+            combined.AddRange(hardwareFirst ? traffic : hardware);
+            return combined;
+        }
 
-                int valueIndex = 0;
+        // Match stream i with usage metric i; do not shift GPU under Download
+        // just because CPU or Upload has been disabled. Free space follows as
+        // additional columns, leaving the matching traffic position empty.
+        internal static void BuildStackedColumns(MeterReadout[] trafficSlots,
+            List<MeterReadout> hardware, bool[] usageEnabled, out List<MeterReadout> top,
+            out List<MeterReadout> bottom)
+        {
+            top = new List<MeterReadout>();
+            bottom = new List<MeterReadout>();
+            int hardwareIndex = 0;
+            for (int i = 0; i < 4; i++)
+            {
+                MeterReadout usage = null;
+                if (usageEnabled[i] && hardwareIndex < hardware.Count)
+                    usage = hardware[hardwareIndex++];
+                if (trafficSlots[i] == null && usage == null) continue;
+                top.Add(trafficSlots[i]);
+                bottom.Add(usage);
+            }
+            while (hardwareIndex < hardware.Count)
+            {
+                top.Add(null);
+                bottom.Add(hardware[hardwareIndex++]);
+            }
+        }
 
-                if (settings.ShowDownloadStream)
+        private void DrawAlignedRows(Graphics graphics, List<MeterReadout> top, List<MeterReadout> bottom,
+            Rectangle topArea, Rectangle bottomArea, Color shadow, bool graphVisible)
+        {
+            float preferred = graphVisible ? 9.0f : 12.0f;
+            int height = Math.Min(topArea.Height, bottomArea.Height);
+            if (height <= 0) return;
+            for (float size = preferred; size >= 5.5f; size -= 0.5f)
+            {
+                using (Font font = CreateTaskbarFont(size))
                 {
-                    DrawValueCell(
-                        e.Graphics,
-                        valueFont,
-                        GetValueCellBounds(
-                            valueIndex++,
-                            visibleCount,
-                            cellWidth,
-                            valuesWidth,
-                            valueRowHeight),
-                        "▼",
-                        download,
-                        downloadColor,
-                        shadowColor,
-                        settings.TaskbarTextShadow);
-                }
-
-                if (settings.ShowUploadStream)
-                {
-                    DrawValueCell(
-                        e.Graphics,
-                        valueFont,
-                        GetValueCellBounds(
-                            valueIndex++,
-                            visibleCount,
-                            cellWidth,
-                            valuesWidth,
-                            valueRowHeight),
-                        "▲",
-                        upload,
-                        uploadColor,
-                        shadowColor,
-                        settings.TaskbarTextShadow);
-                }
-
-                if (settings.ShowOfflineActivityStream)
-                {
-                    DrawValueCell(
-                        e.Graphics,
-                        valueFont,
-                        GetValueCellBounds(
-                            valueIndex++,
-                            visibleCount,
-                            cellWidth,
-                            valuesWidth,
-                            valueRowHeight),
-                        "◆",
-                        offline,
-                        offlineColor,
-                        shadowColor,
-                        settings.TaskbarTextShadow);
-                }
-
-                if (settings.ShowDiskActivityStream)
-                {
-                    DrawValueCell(
-                        e.Graphics,
-                        valueFont,
-                        GetValueCellBounds(
-                            valueIndex++,
-                            visibleCount,
-                            cellWidth,
-                            valuesWidth,
-                            valueRowHeight),
-                        "■",
-                        disk,
-                        diskColor,
-                        shadowColor,
-                        settings.TaskbarTextShadow);
-                }
-
-                double graphMaximum =
-                    scaleState.GetMaximum(
-                        snapshot,
-                        settings.TrafficScaleRefreshSeconds,
-                        settings);
-
-                Color taskbarText =
-                    TaskbarThemeHelper.GetTextColor();
-
-                Color taskbarShadow = shadowColor;
-
-                using (Pen baselinePen =
-                    new Pen(
-                        Color.FromArgb(
-                            90,
-                            taskbarText),
-                        1.0f))
-                {
-                    e.Graphics.DrawLine(
-                        baselinePen,
-                        graph.Left,
-                        graph.Bottom - 1,
-                        graph.Right,
-                        graph.Bottom - 1);
-                }
-
-                if (settings.ShowDownloadStream)
-                {
-                    DrawCurve(
-                        e.Graphics,
-                        graph,
-                        snapshot,
-                        graphMaximum,
-                        downloadColor,
-                        0,
-                        settings.TrafficHistorySeconds);
-                }
-
-                if (settings.ShowUploadStream)
-                {
-                    DrawCurve(
-                        e.Graphics,
-                        graph,
-                        snapshot,
-                        graphMaximum,
-                        uploadColor,
-                        1,
-                        settings.TrafficHistorySeconds);
-                }
-
-                if (settings.ShowOfflineActivityStream)
-                {
-                    DrawCurve(
-                        e.Graphics,
-                        graph,
-                        snapshot,
-                        graphMaximum,
-                        offlineColor,
-                        2,
-                        settings.TrafficHistorySeconds);
-                }
-
-                if (settings.ShowDiskActivityStream)
-                {
-                    DrawCurve(
-                        e.Graphics,
-                        graph,
-                        snapshot,
-                        graphMaximum,
-                        diskColor,
-                        3,
-                        settings.TrafficHistorySeconds);
-                }
-
-                string maximumText =
-                    FormatMaximum(
-                        graphMaximum) +
-                    " Mbit/s";
-
-                Rectangle scaleRect =
-                    new Rectangle(
-                        graph.Left + 2,
-                        graph.Top,
-                        Math.Max(
-                            40,
-                            graph.Width - 4),
-                        Math.Max(
-                            12,
-                            graph.Height));
-
-                DrawShadowedText(
-                    e.Graphics,
-                    maximumText,
-                    scaleFont,
-                    scaleRect,
-                    taskbarText,
-                    taskbarShadow,
-                    settings.TaskbarTextShadow,
-                    TextFormatFlags.Right |
-                    TextFormatFlags.Top |
-                    TextFormatFlags.SingleLine |
-                    TextFormatFlags.EndEllipsis);
-
-                if (systemItems.Count > 0)
-                {
-                    Rectangle systemRect =
-                        new Rectangle(
-                            3,
-                            Math.Max(
-                                graph.Bottom,
-                                Height - systemLineHeight - 1),
-                            Math.Max(40, Width - 6),
-                            systemLineHeight);
-
-                    float systemFontSize =
-                        systemItems.Count <= 4
-                            ? Math.Max(6.2f, valueFontSize - 1.7f)
-                            : Math.Max(5.4f, valueFontSize - 2.3f);
-
-                    using (Font systemFont =
-                        CreateTaskbarFont(systemFontSize))
+                    if (size > 5.5f && (font.GetHeight(graphics) > height + 0.5f ||
+                        !MeterReadoutRenderer.Fits(graphics, font, top, topArea.Width) ||
+                        !MeterReadoutRenderer.Fits(graphics, font, bottom, bottomArea.Width)))
+                        continue;
+                    // Center the wider entry of each pair in its column; both
+                    // entries share that exact x origin and marker slot.
+                    int[] offsets = new int[top.Count];
+                    for (int i = 0; i < offsets.Length; i++)
                     {
-                        DrawSystemTelemetryItems(
-                            e.Graphics,
-                            systemItems,
-                            systemFont,
-                            systemRect,
-                            Color.FromArgb(
-                                settings.SystemTelemetryTextColorArgb),
-                            taskbarShadow,
-                            settings.TaskbarTextShadow);
+                        int width = topArea.Width * (i + 1) / offsets.Length -
+                            topArea.Width * i / offsets.Length;
+                        int content = Math.Max(MeterReadoutRenderer.Measure(graphics, font, top[i]),
+                            MeterReadoutRenderer.Measure(graphics, font, bottom[i]));
+                        offsets[i] = Math.Max(1, (width - content) / 2 + 1);
+                    }
+                    MeterReadoutRenderer.DrawRow(graphics, font, top, topArea, shadow,
+                        settings.TaskbarTextShadow, false, offsets);
+                    MeterReadoutRenderer.DrawRow(graphics, font, bottom, bottomArea, shadow,
+                        settings.TaskbarTextShadow, false, offsets);
+                    return;
+                }
+            }
+        }
+
+        internal static bool UseInlineLayout(bool requested, int trafficCount, int hardwareCount)
+        {
+            return requested || trafficCount == 0 || hardwareCount == 0;
+        }
+
+        private void DrawFittedRow(Graphics graphics, List<MeterReadout> items,
+            Rectangle area, Color shadow, bool graphVisible, bool proportional = false)
+        {
+            if (items.Count == 0 || area.Height <= 0) return;
+            float preferred = graphVisible ? 9.0f : 12.0f;
+            for (float size = preferred; size >= 5.5f; size -= 0.5f)
+            {
+                using (Font font = CreateTaskbarFont(size))
+                {
+                    if (size > 5.5f && (font.GetHeight(graphics) > area.Height + 0.5f ||
+                        !MeterReadoutRenderer.Fits(graphics, font, items, area.Width, proportional)))
+                        continue;
+                    MeterReadoutRenderer.DrawRow(graphics, font, items, area, shadow,
+                        settings.TaskbarTextShadow, proportional);
+                    return;
+                }
+            }
+        }
+
+        private void DrawGraphBand(Graphics graphics, Rectangle band,
+            List<TrafficSample> snapshot, Color[] colors, Color shadow)
+        {
+            if (band.Height < 3 || band.Width < 10) return;
+            double maximum = scaleState.GetMaximum(snapshot,
+                settings.TrafficScaleRefreshSeconds, settings);
+            string label = FormatMaximum(maximum) + " Mbit/s";
+            Color foreground = TaskbarThemeHelper.GetTextColor();
+
+            using (Font font = CreateTaskbarFont(band.Height >= 16 ? 8.0f :
+                band.Height >= 11 ? 6.5f : 5.5f))
+            {
+                TextFormatFlags flags = TextFormatFlags.Right | TextFormatFlags.VerticalCenter |
+                    TextFormatFlags.SingleLine | TextFormatFlags.NoPadding |
+                    TextFormatFlags.EndEllipsis | TextFormatFlags.PreserveGraphicsClipping;
+                int labelWidth = Math.Min(band.Width / 2,
+                    TextRenderer.MeasureText(graphics, label, font,
+                        new Size(32767, 32767), flags).Width + 4);
+                Rectangle scale = new Rectangle(band.Right - labelWidth, band.Top,
+                    labelWidth, band.Height);
+                Rectangle plot = new Rectangle(band.Left, band.Top,
+                    Math.Max(0, band.Width - labelWidth - 3), band.Height);
+                System.Drawing.Drawing2D.GraphicsState state = graphics.Save();
+                try
+                {
+                    if (plot.Width > 1)
+                    {
+                        graphics.SetClip(plot, System.Drawing.Drawing2D.CombineMode.Intersect);
+                        using (Pen baseline = new Pen(Color.FromArgb(90, foreground), 1.0f))
+                            graphics.DrawLine(baseline, plot.Left, plot.Bottom - 1,
+                                plot.Right - 1, plot.Bottom - 1);
+                        for (int i = 0; i < colors.Length; i++)
+                            if (settings.IsCurveVisible(i))
+                                DrawCurve(graphics, plot, snapshot, maximum, colors[i], i,
+                                    settings.TrafficHistorySeconds);
                     }
                 }
+                finally { graphics.Restore(state); }
+
+                state = graphics.Save();
+                try
+                {
+                    graphics.SetClip(scale, System.Drawing.Drawing2D.CombineMode.Intersect);
+                    DrawShadowedText(graphics, label, font, scale, foreground, shadow,
+                        settings.TaskbarTextShadow, flags);
+                }
+                finally { graphics.Restore(state); }
             }
-        }
-
-        private static void DrawSystemTelemetryItems(
-            Graphics graphics,
-            List<string> items,
-            Font font,
-            Rectangle bounds,
-            Color textColor,
-            Color shadowColor,
-            bool drawShadow)
-        {
-            if (items == null || items.Count == 0)
-                return;
-
-            for (int i = 0; i < items.Count; i++)
-            {
-                int left = bounds.Left + (bounds.Width * i) / items.Count;
-                int right = bounds.Left + (bounds.Width * (i + 1)) / items.Count;
-                Rectangle cell = new Rectangle(
-                    left,
-                    bounds.Top,
-                    Math.Max(1, right - left),
-                    bounds.Height);
-
-                DrawShadowedText(
-                    graphics,
-                    items[i],
-                    font,
-                    cell,
-                    textColor,
-                    shadowColor,
-                    drawShadow,
-                    TextFormatFlags.HorizontalCenter |
-                    TextFormatFlags.VerticalCenter |
-                    TextFormatFlags.SingleLine |
-                    TextFormatFlags.EndEllipsis |
-                    TextFormatFlags.NoPadding);
-            }
-        }
-
-        private int GetVisibleStreamCount()
-        {
-            int count = 0;
-
-            if (settings.ShowDownloadStream)
-                count++;
-
-            if (settings.ShowUploadStream)
-                count++;
-
-            if (settings.ShowOfflineActivityStream)
-                count++;
-
-            if (settings.ShowDiskActivityStream)
-                count++;
-
-            return count;
-        }
-
-        private static Rectangle GetValueCellBounds(
-            int index,
-            int visibleCount,
-            int cellWidth,
-            int valuesWidth,
-            int valueRowHeight)
-        {
-            int x =
-                1 +
-                (index * cellWidth);
-
-            int width =
-                index == visibleCount - 1
-                    ? Math.Max(
-                        62,
-                        valuesWidth -
-                        (index * cellWidth))
-                    : cellWidth;
-
-            return new Rectangle(
-                x,
-                0,
-                width,
-                valueRowHeight);
         }
 
         private Font CreateTaskbarFont(float size)
@@ -7272,35 +7379,6 @@ namespace OffNet
             }
         }
 
-        private static void DrawValueCell(
-            Graphics graphics,
-            Font font,
-            Rectangle bounds,
-            string symbol,
-            double value,
-            Color color,
-            Color shadowColor,
-            bool drawShadow)
-        {
-            string text =
-                symbol +
-                " " +
-                FormatCurrentRate(value);
-
-            DrawShadowedText(
-                graphics,
-                text,
-                font,
-                bounds,
-                color,
-                shadowColor,
-                drawShadow,
-                TextFormatFlags.Left |
-                TextFormatFlags.VerticalCenter |
-                TextFormatFlags.SingleLine |
-                TextFormatFlags.EndEllipsis);
-        }
-
         private static void DrawShadowedText(
             Graphics graphics,
             string text,
@@ -7317,8 +7395,8 @@ namespace OffNet
                     new Rectangle(
                         bounds.X + 1,
                         bounds.Y + 1,
-                        bounds.Width,
-                        bounds.Height);
+                        Math.Max(1, bounds.Width - 1),
+                        Math.Max(1, bounds.Height - 1));
 
                 TextRenderer.DrawText(
                     graphics,
@@ -7375,18 +7453,6 @@ namespace OffNet
 
                 foreach (TrafficSample sample in samples)
                 {
-                    if (series == 2 &&
-                        !sample.ManagedDisabled)
-                    {
-                        DrawSegment(
-                            graphics,
-                            pen,
-                            segment);
-
-                        segment.Clear();
-                        continue;
-                    }
-
                     double fraction =
                         (sample.TimestampUtc - start).TotalSeconds /
                         Math.Max(
@@ -7396,15 +7462,6 @@ namespace OffNet
                     if (fraction < 0.0 ||
                         fraction > 1.0)
                     {
-                        if (series == 2)
-                        {
-                            DrawSegment(
-                                graphics,
-                                pen,
-                                segment);
-
-                            segment.Clear();
-                        }
 
                         continue;
                     }
@@ -7509,16 +7566,7 @@ namespace OffNet
 
         private static string FormatMaximum(double value)
         {
-            if (value < 10.0)
-            {
-                return value.ToString(
-                    "0.0",
-                    CultureInfo.CurrentCulture);
-            }
-
-            return value.ToString(
-                "0",
-                CultureInfo.CurrentCulture);
+            return value.ToString("0.##", CultureInfo.CurrentCulture);
         }
 
         protected override void Dispose(bool disposing)
@@ -7566,7 +7614,7 @@ namespace OffNet
         private TrayState currentState;
         private bool blinkPhase;
         private bool fullscreenActive;
-        private bool exiting;
+        private volatile bool exiting;
 
         internal OffNetApplicationContext(AppSettings initialSettings)
         {
@@ -7608,11 +7656,13 @@ namespace OffNet
             trayMenu.AutoClose = true;
             trayMenu.ShowImageMargin = false;
             trayMenu.ShowCheckMargin = false;
+            trayMenu.Padding = new Padding(3, 3, 3, 3);
 
             trafficHost = new ToolStripControlHost(trafficGraph);
             trafficHost.AutoSize = false;
             trafficHost.Size = trafficGraph.Size;
             trafficHost.Margin = new Padding(2);
+            trafficHost.Padding = Padding.Empty;
             trayMenu.Items.Add(trafficHost);
 
             systemTelemetryHost =
@@ -7623,6 +7673,7 @@ namespace OffNet
                 systemTelemetryControl.Size;
             systemTelemetryHost.Margin =
                 new Padding(2);
+            systemTelemetryHost.Padding = Padding.Empty;
             trayMenu.Items.Add(
                 systemTelemetryHost);
 
@@ -7667,11 +7718,19 @@ namespace OffNet
             mainWindow.ReconnectRequested += delegate { Reconnect(); };
             mainWindow.FormClosing += delegate(object sender, FormClosingEventArgs e)
             {
-                if (!exiting)
+                if (!exiting && e.CloseReason == CloseReason.UserClosing)
                 {
                     e.Cancel = true;
                     mainWindow.Hide();
                     mainWindow.ShowInTaskbar = false;
+                }
+            };
+            mainWindow.FormClosed += delegate
+            {
+                if (!exiting)
+                {
+                    StopForExit();
+                    ExitThread();
                 }
             };
             IntPtr mainWindowHandle = mainWindow.Handle;
@@ -7780,6 +7839,7 @@ namespace OffNet
                 trayMenu,
                 settings.ApplicationTheme);
             trafficGraph.UpdateSettings(settings);
+            trafficHost.Size = trafficGraph.Size;
             systemTelemetryControl.UpdateSettings(settings);
             systemTelemetryHost.Size = systemTelemetryControl.Size;
             taskbarTrafficForm.UpdateSettings(settings);
@@ -7806,6 +7866,7 @@ namespace OffNet
             using (OptionsForm form = new OptionsForm(settings, startupEnabled))
             {
                 DialogResult result = form.ShowDialog(mainWindow.Visible ? mainWindow : null);
+                if (exiting) return;
                 if (result == DialogResult.OK)
                 {
                     bool trafficWasEnabled =
@@ -7841,6 +7902,8 @@ namespace OffNet
                     UpdateTaskbarTrafficVisibility();
                     UpdateTrafficMonitoringState();
                     UpdateSystemTelemetryMonitoringState();
+                    if (!fullscreenActive && SystemTelemetryMonitor.HasEnabledTelemetry(settings))
+                        SampleSystemTelemetry();
                     RecreateIcons();
                     ApplyLocalization();
                     mainWindow.RefreshDevices();
@@ -7890,6 +7953,7 @@ namespace OffNet
                 trafficMonitor.SetHistorySeconds(settings.TrafficHistorySeconds);
                 trafficMonitor.SetSamplePoints(settings.TrafficSamplePoints);
                 trafficGraph.UpdateSettings(settings);
+                trafficHost.Size = trafficGraph.Size;
             }
         }
 
@@ -7955,7 +8019,10 @@ namespace OffNet
             else
             {
                 if (trafficTimer.Enabled)
+                {
                     trafficTimer.Stop();
+                    trafficMonitor.ResetCounters();
+                }
             }
         }
 
@@ -8140,7 +8207,7 @@ namespace OffNet
 
         private void SampleTraffic()
         {
-            if (fullscreenActive)
+            if (exiting || fullscreenActive)
                 return;
 
             if (settings == null ||
@@ -8153,14 +8220,7 @@ namespace OffNet
 
             HashSet<string> ids = ManagedIds;
 
-            // Red with at least one configured managed device means OffNet expects
-            // its managed network path to be disabled. During these periods the
-            // third curve records traffic on any OTHER active adapter.
-            bool managedDisabled =
-                ids.Count > 0 &&
-                currentState == TrayState.Red;
-
-            trafficMonitor.Sample(ids, managedDisabled);
+            trafficMonitor.Sample(ids);
 
             if (trayMenu.Visible && trafficHost.Visible)
                 trafficGraph.Invalidate();
@@ -8171,7 +8231,7 @@ namespace OffNet
 
         private void SampleSystemTelemetry()
         {
-            if (fullscreenActive ||
+            if (exiting || fullscreenActive ||
                 settings == null ||
                 !SystemTelemetryMonitor.HasEnabledTelemetry(
                     settings))
@@ -8249,7 +8309,7 @@ namespace OffNet
 
         private void UpdateTrayState()
         {
-            if (trayIcon == null) return;
+            if (exiting || trayIcon == null) return;
             try
             {
                 ManagedState state = DeviceManager.GetManagedState(ManagedIds);
@@ -8381,9 +8441,12 @@ namespace OffNet
             ShowBalloon("OffNet — " + Localization.T("TrayReconnect"), Localization.T("ReconnectStarted"), ToolTipIcon.Info);
             ConnectivityManager.ReconnectAsync(delegate(string error)
             {
-                if (mainWindow.IsDisposed) return;
+                if (exiting || mainWindow.IsDisposed || !mainWindow.IsHandleCreated) return;
+                try
+                {
                 mainWindow.BeginInvoke(new Action(delegate
                 {
+                    if (exiting || mainWindow.IsDisposed) return;
                     if (String.IsNullOrEmpty(error))
                     {
                         mainWindow.SetStatusText(Localization.T("ReconnectDone"));
@@ -8396,6 +8459,8 @@ namespace OffNet
                     }
                     UpdateTrayState();
                 }));
+                }
+                catch (InvalidOperationException) { }
             });
         }
 
@@ -8412,43 +8477,54 @@ namespace OffNet
             trayIcon.ShowBalloonTip(3000);
         }
 
-        private void ExitOffNet()
+        private void StopForExit()
         {
             exiting = true;
-            statusTimer.Stop();
-            blinkTimer.Stop();
-            trafficTimer.Stop();
-            systemTelemetryTimer.Stop();
-            fullscreenTimer.Stop();
-            trayIcon.Visible = false;
-            taskbarTrafficForm.SetMeterVisible(false);
+            if (statusTimer != null) statusTimer.Stop();
+            if (blinkTimer != null) blinkTimer.Stop();
+            if (trafficTimer != null) trafficTimer.Stop();
+            if (systemTelemetryTimer != null) systemTelemetryTimer.Stop();
+            if (fullscreenTimer != null) fullscreenTimer.Stop();
+            if (trayIcon != null) trayIcon.Visible = false;
+            if (taskbarTrafficForm != null && !taskbarTrafficForm.IsDisposed)
+                taskbarTrafficForm.SetMeterVisible(false);
+        }
+
+        private void ExitOffNet()
+        {
+            if (exiting) return;
+            StopForExit();
             mainWindow.Close();
             ExitThread();
+        }
+
+        private static void DisposeSafely(IDisposable resource)
+        {
+            if (resource == null) return;
+            try { resource.Dispose(); }
+            catch { }
         }
 
         protected override void Dispose(bool disposing)
         {
             if (disposing)
             {
-                try
-                {
-                    if (statusTimer != null) statusTimer.Dispose();
-                    if (blinkTimer != null) blinkTimer.Dispose();
-                    if (trafficTimer != null) trafficTimer.Dispose();
-                    if (systemTelemetryTimer != null) systemTelemetryTimer.Dispose();
-                    if (fullscreenTimer != null) fullscreenTimer.Dispose();
-                    if (trayIcon != null) trayIcon.Dispose();
-                    if (trayMenu != null) trayMenu.Dispose();
-                    if (mainWindow != null) mainWindow.Dispose();
-                    if (taskbarTrafficForm != null) taskbarTrafficForm.Dispose();
-                    if (trafficMonitor != null) trafficMonitor.Dispose();
-                    if (systemTelemetryMonitor != null) systemTelemetryMonitor.Dispose();
-                    if (activeIcon != null) activeIcon.Dispose();
-                    if (disabledIcon != null) disabledIcon.Dispose();
-                    if (offlineIconA != null) offlineIconA.Dispose();
-                    if (offlineIconB != null) offlineIconB.Dispose();
-                }
-                catch { }
+                exiting = true;
+                DisposeSafely(statusTimer);
+                DisposeSafely(blinkTimer);
+                DisposeSafely(trafficTimer);
+                DisposeSafely(systemTelemetryTimer);
+                DisposeSafely(fullscreenTimer);
+                DisposeSafely(trayIcon);
+                DisposeSafely(trayMenu);
+                DisposeSafely(mainWindow);
+                DisposeSafely(taskbarTrafficForm);
+                try { if (trafficMonitor != null) trafficMonitor.Dispose(); } catch { }
+                DisposeSafely(systemTelemetryMonitor);
+                DisposeSafely(activeIcon);
+                DisposeSafely(disabledIcon);
+                DisposeSafely(offlineIconA);
+                DisposeSafely(offlineIconB);
             }
             base.Dispose(disposing);
         }
